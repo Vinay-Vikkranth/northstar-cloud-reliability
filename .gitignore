@@ -26,3 +26,4 @@ Thumbs.db
 .env.*
 !.env.example
 evidence/private/
+apps/web/test-results/

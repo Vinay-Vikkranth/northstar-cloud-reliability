@@ -24,6 +24,10 @@ class Settings(BaseSettings):
     cir_llm_api_key: str = ""
     cir_llm_model: str = ""
     cir_llm_timeout_seconds: float = 30
+    # The support desk only talks to a model on this computer. Leave the model empty to turn it off.
+    cir_desk_base_url: str = "http://127.0.0.1:11434/v1"
+    cir_desk_model: str = "llama3:latest"
+    cir_desk_timeout_seconds: float = 60
     hubspot_token: str = ""
     hubspot_contact_id: str = ""
     hubspot_plan_property: str = ""

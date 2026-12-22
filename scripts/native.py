@@ -93,7 +93,7 @@ def serve(env: dict):
         api=launch("api",["-m","uvicorn","recovery_api.main:app","--host","127.0.0.1","--port",str(ports['NORTHSTAR_API_PORT'])])
         ready(f"http://127.0.0.1:{ports['NORTHSTAR_API_PORT']}/health/ready",api)
         launch("worker",["-m","recovery_worker.main"])
-        print(f"Northstar ready: http://127.0.0.1:{ports['NORTHSTAR_API_PORT']}",flush=True)
+        print(f"Deskcheck ready: http://127.0.0.1:{ports['NORTHSTAR_API_PORT']}",flush=True)
         print("Synthetic credentials are in var/local-credentials.txt. Ctrl+C stops only these child services.",flush=True)
         while all(proc.poll() is None for proc in processes):
             if stop_marker.exists():return

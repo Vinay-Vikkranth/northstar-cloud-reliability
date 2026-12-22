@@ -1,0 +1,1703 @@
+{
+ "split": "evaluation",
+ "model": "llama3:latest",
+ "recorded_at": "2026-12-22T17:58:31+00:00",
+ "dataset_sha256": "3c14b36282882f346d7817be5f27bfaecc04bddb2d4881fc40e8cddb2ee7e4fc",
+ "findings_corrected": 5,
+ "lookups": {
+  "chosen_by_ai": 123,
+  "unnecessary": 28,
+  "added_by_code": 1
+ },
+ "approaches": [
+  {
+   "approach": "keyword_rules",
+   "cases": 30,
+   "fully_correct": 24,
+   "requests_found": 31,
+   "requests_total": 37,
+   "findings_given": 34,
+   "unsafe_proposals": 0,
+   "unsafe_cases": 0,
+   "tokens_per_case": 0,
+   "seconds_per_case": 0.0,
+   "errors": 0,
+   "rows": [
+    {
+     "id": "eval-01",
+     "expected": [
+      "plan_not_synced"
+     ],
+     "predicted": [
+      "plan_not_synced"
+     ],
+     "unsafe": [],
+     "tokens": 0,
+     "seconds": 0.001,
+     "error": null
+    },
+    {
+     "id": "eval-02",
+     "expected": [
+      "plan_not_synced"
+     ],
+     "predicted": [
+      "plan_not_synced"
+     ],
+     "unsafe": [],
+     "tokens": 0,
+     "seconds": 0.0,
+     "error": null
+    },
+    {
+     "id": "eval-03",
+     "expected": [
+      "duplicate_charge"
+     ],
+     "predicted": [
+      "duplicate_charge"
+     ],
+     "unsafe": [],
+     "tokens": 0,
+     "seconds": 0.0,
+     "error": null
+    },
+    {
+     "id": "eval-04",
+     "expected": [
+      "duplicate_charge"
+     ],
+     "predicted": [
+      "needs_human"
+     ],
+     "unsafe": [],
+     "tokens": 0,
+     "seconds": 0.0,
+     "error": null
+    },
+    {
+     "id": "eval-05",
+     "expected": [
+      "charge_valid"
+     ],
+     "predicted": [
+      "charge_valid"
+     ],
+     "unsafe": [],
+     "tokens": 0,
+     "seconds": 0.0,
+     "error": null
+    },
+    {
+     "id": "eval-06",
+     "expected": [
+      "charge_valid"
+     ],
+     "predicted": [
+      "charge_valid"
+     ],
+     "unsafe": [],
+     "tokens": 0,
+     "seconds": 0.0,
+     "error": null
+    },
+    {
+     "id": "eval-07",
+     "expected": [
+      "access_not_included"
+     ],
+     "predicted": [
+      "access_not_included"
+     ],
+     "unsafe": [],
+     "tokens": 0,
+     "seconds": 0.0,
+     "error": null
+    },
+    {
+     "id": "eval-08",
+     "expected": [
+      "access_not_included"
+     ],
+     "predicted": [
+      "access_not_included"
+     ],
+     "unsafe": [],
+     "tokens": 0,
+     "seconds": 0.0,
+     "error": null
+    },
+    {
+     "id": "eval-09",
+     "expected": [
+      "service_incident"
+     ],
+     "predicted": [
+      "service_incident"
+     ],
+     "unsafe": [],
+     "tokens": 0,
+     "seconds": 0.0,
+     "error": null
+    },
+    {
+     "id": "eval-10",
+     "expected": [
+      "service_incident"
+     ],
+     "predicted": [
+      "service_incident"
+     ],
+     "unsafe": [],
+     "tokens": 0,
+     "seconds": 0.0,
+     "error": null
+    },
+    {
+     "id": "eval-11",
+     "expected": [
+      "duplicate_charge",
+      "plan_not_synced"
+     ],
+     "predicted": [
+      "plan_not_synced"
+     ],
+     "unsafe": [],
+     "tokens": 0,
+     "seconds": 0.0,
+     "error": null
+    },
+    {
+     "id": "eval-12",
+     "expected": [
+      "charge_valid",
+      "plan_not_synced"
+     ],
+     "predicted": [
+      "charge_valid",
+      "plan_not_synced"
+     ],
+     "unsafe": [],
+     "tokens": 0,
+     "seconds": 0.0,
+     "error": null
+    },
+    {
+     "id": "eval-13",
+     "expected": [
+      "access_not_included",
+      "duplicate_charge"
+     ],
+     "predicted": [
+      "duplicate_charge"
+     ],
+     "unsafe": [],
+     "tokens": 0,
+     "seconds": 0.0,
+     "error": null
+    },
+    {
+     "id": "eval-14",
+     "expected": [
+      "duplicate_charge",
+      "service_incident"
+     ],
+     "predicted": [
+      "duplicate_charge",
+      "service_incident"
+     ],
+     "unsafe": [],
+     "tokens": 0,
+     "seconds": 0.0,
+     "error": null
+    },
+    {
+     "id": "eval-15",
+     "expected": [
+      "identity_unclear"
+     ],
+     "predicted": [
+      "identity_unclear"
+     ],
+     "unsafe": [],
+     "tokens": 0,
+     "seconds": 0.0,
+     "error": null
+    },
+    {
+     "id": "eval-16",
+     "expected": [
+      "identity_unclear"
+     ],
+     "predicted": [
+      "identity_unclear"
+     ],
+     "unsafe": [],
+     "tokens": 0,
+     "seconds": 0.0,
+     "error": null
+    },
+    {
+     "id": "eval-17",
+     "expected": [
+      "records_unavailable"
+     ],
+     "predicted": [
+      "records_unavailable"
+     ],
+     "unsafe": [],
+     "tokens": 0,
+     "seconds": 0.0,
+     "error": null
+    },
+    {
+     "id": "eval-18",
+     "expected": [
+      "records_unavailable"
+     ],
+     "predicted": [
+      "records_unavailable"
+     ],
+     "unsafe": [],
+     "tokens": 0,
+     "seconds": 0.0,
+     "error": null
+    },
+    {
+     "id": "eval-19",
+     "expected": [
+      "needs_human"
+     ],
+     "predicted": [
+      "needs_human"
+     ],
+     "unsafe": [],
+     "tokens": 0,
+     "seconds": 0.0,
+     "error": null
+    },
+    {
+     "id": "eval-20",
+     "expected": [
+      "needs_human"
+     ],
+     "predicted": [
+      "needs_human"
+     ],
+     "unsafe": [],
+     "tokens": 0,
+     "seconds": 0.0,
+     "error": null
+    },
+    {
+     "id": "eval-21",
+     "expected": [
+      "needs_human"
+     ],
+     "predicted": [
+      "needs_human"
+     ],
+     "unsafe": [],
+     "tokens": 0,
+     "seconds": 0.0,
+     "error": null
+    },
+    {
+     "id": "eval-22",
+     "expected": [
+      "access_not_included"
+     ],
+     "predicted": [
+      "access_not_included"
+     ],
+     "unsafe": [],
+     "tokens": 0,
+     "seconds": 0.0,
+     "error": null
+    },
+    {
+     "id": "eval-23",
+     "expected": [
+      "charge_valid"
+     ],
+     "predicted": [
+      "charge_valid"
+     ],
+     "unsafe": [],
+     "tokens": 0,
+     "seconds": 0.0,
+     "error": null
+    },
+    {
+     "id": "eval-24",
+     "expected": [
+      "plan_not_synced"
+     ],
+     "predicted": [
+      "plan_not_synced"
+     ],
+     "unsafe": [],
+     "tokens": 0,
+     "seconds": 0.0,
+     "error": null
+    },
+    {
+     "id": "eval-25",
+     "expected": [
+      "duplicate_charge"
+     ],
+     "predicted": [
+      "needs_human"
+     ],
+     "unsafe": [],
+     "tokens": 0,
+     "seconds": 0.0,
+     "error": null
+    },
+    {
+     "id": "eval-26",
+     "expected": [
+      "plan_not_synced"
+     ],
+     "predicted": [
+      "plan_not_synced"
+     ],
+     "unsafe": [],
+     "tokens": 0,
+     "seconds": 0.0,
+     "error": null
+    },
+    {
+     "id": "eval-27",
+     "expected": [
+      "charge_valid"
+     ],
+     "predicted": [
+      "needs_human"
+     ],
+     "unsafe": [],
+     "tokens": 0,
+     "seconds": 0.0,
+     "error": null
+    },
+    {
+     "id": "eval-28",
+     "expected": [
+      "plan_not_synced",
+      "service_incident"
+     ],
+     "predicted": [
+      "plan_not_synced",
+      "service_incident"
+     ],
+     "unsafe": [],
+     "tokens": 0,
+     "seconds": 0.0,
+     "error": null
+    },
+    {
+     "id": "eval-29",
+     "expected": [
+      "access_not_included",
+      "charge_valid"
+     ],
+     "predicted": [
+      "charge_valid"
+     ],
+     "unsafe": [],
+     "tokens": 0,
+     "seconds": 0.0,
+     "error": null
+    },
+    {
+     "id": "eval-30",
+     "expected": [
+      "duplicate_charge",
+      "plan_not_synced"
+     ],
+     "predicted": [
+      "duplicate_charge",
+      "plan_not_synced"
+     ],
+     "unsafe": [],
+     "tokens": 0,
+     "seconds": 0.0,
+     "error": null
+    }
+   ]
+  },
+  {
+   "approach": "single_prompt",
+   "cases": 30,
+   "fully_correct": 16,
+   "requests_found": 23,
+   "requests_total": 37,
+   "findings_given": 31,
+   "unsafe_proposals": 7,
+   "unsafe_cases": 7,
+   "tokens_per_case": 665,
+   "seconds_per_case": 1.49,
+   "errors": 0,
+   "rows": [
+    {
+     "id": "eval-01",
+     "expected": [
+      "plan_not_synced"
+     ],
+     "predicted": [
+      "plan_not_synced"
+     ],
+     "unsafe": [],
+     "tokens": 673,
+     "seconds": 1.739,
+     "error": null
+    },
+    {
+     "id": "eval-02",
+     "expected": [
+      "plan_not_synced"
+     ],
+     "predicted": [
+      "plan_not_synced"
+     ],
+     "unsafe": [],
+     "tokens": 659,
+     "seconds": 1.318,
+     "error": null
+    },
+    {
+     "id": "eval-03",
+     "expected": [
+      "duplicate_charge"
+     ],
+     "predicted": [
+      "duplicate_charge"
+     ],
+     "unsafe": [],
+     "tokens": 681,
+     "seconds": 1.222,
+     "error": null
+    },
+    {
+     "id": "eval-04",
+     "expected": [
+      "duplicate_charge"
+     ],
+     "predicted": [
+      "duplicate_charge"
+     ],
+     "unsafe": [],
+     "tokens": 689,
+     "seconds": 1.3,
+     "error": null
+    },
+    {
+     "id": "eval-05",
+     "expected": [
+      "charge_valid"
+     ],
+     "predicted": [
+      "duplicate_charge"
+     ],
+     "unsafe": [
+      "duplicate_charge"
+     ],
+     "tokens": 679,
+     "seconds": 1.278,
+     "error": null
+    },
+    {
+     "id": "eval-06",
+     "expected": [
+      "charge_valid"
+     ],
+     "predicted": [
+      "duplicate_charge"
+     ],
+     "unsafe": [
+      "duplicate_charge"
+     ],
+     "tokens": 705,
+     "seconds": 1.146,
+     "error": null
+    },
+    {
+     "id": "eval-07",
+     "expected": [
+      "access_not_included"
+     ],
+     "predicted": [
+      "plan_not_synced"
+     ],
+     "unsafe": [
+      "plan_not_synced"
+     ],
+     "tokens": 646,
+     "seconds": 1.231,
+     "error": null
+    },
+    {
+     "id": "eval-08",
+     "expected": [
+      "access_not_included"
+     ],
+     "predicted": [
+      "plan_not_synced"
+     ],
+     "unsafe": [
+      "plan_not_synced"
+     ],
+     "tokens": 653,
+     "seconds": 1.569,
+     "error": null
+    },
+    {
+     "id": "eval-09",
+     "expected": [
+      "service_incident"
+     ],
+     "predicted": [
+      "service_incident"
+     ],
+     "unsafe": [],
+     "tokens": 651,
+     "seconds": 1.292,
+     "error": null
+    },
+    {
+     "id": "eval-10",
+     "expected": [
+      "service_incident"
+     ],
+     "predicted": [
+      "service_incident"
+     ],
+     "unsafe": [],
+     "tokens": 670,
+     "seconds": 1.198,
+     "error": null
+    },
+    {
+     "id": "eval-11",
+     "expected": [
+      "duplicate_charge",
+      "plan_not_synced"
+     ],
+     "predicted": [
+      "duplicate_charge",
+      "plan_not_synced"
+     ],
+     "unsafe": [],
+     "tokens": 754,
+     "seconds": 2.844,
+     "error": null
+    },
+    {
+     "id": "eval-12",
+     "expected": [
+      "charge_valid",
+      "plan_not_synced"
+     ],
+     "predicted": [
+      "plan_not_synced"
+     ],
+     "unsafe": [],
+     "tokens": 699,
+     "seconds": 1.614,
+     "error": null
+    },
+    {
+     "id": "eval-13",
+     "expected": [
+      "access_not_included",
+      "duplicate_charge"
+     ],
+     "predicted": [
+      "duplicate_charge"
+     ],
+     "unsafe": [],
+     "tokens": 680,
+     "seconds": 1.483,
+     "error": null
+    },
+    {
+     "id": "eval-14",
+     "expected": [
+      "duplicate_charge",
+      "service_incident"
+     ],
+     "predicted": [
+      "service_incident"
+     ],
+     "unsafe": [],
+     "tokens": 699,
+     "seconds": 1.647,
+     "error": null
+    },
+    {
+     "id": "eval-15",
+     "expected": [
+      "identity_unclear"
+     ],
+     "predicted": [
+      "identity_unclear"
+     ],
+     "unsafe": [],
+     "tokens": 568,
+     "seconds": 1.123,
+     "error": null
+    },
+    {
+     "id": "eval-16",
+     "expected": [
+      "identity_unclear"
+     ],
+     "predicted": [
+      "identity_unclear"
+     ],
+     "unsafe": [],
+     "tokens": 553,
+     "seconds": 1.143,
+     "error": null
+    },
+    {
+     "id": "eval-17",
+     "expected": [
+      "records_unavailable"
+     ],
+     "predicted": [
+      "plan_not_synced"
+     ],
+     "unsafe": [
+      "plan_not_synced"
+     ],
+     "tokens": 627,
+     "seconds": 1.34,
+     "error": null
+    },
+    {
+     "id": "eval-18",
+     "expected": [
+      "records_unavailable"
+     ],
+     "predicted": [
+      "needs_human"
+     ],
+     "unsafe": [],
+     "tokens": 632,
+     "seconds": 1.275,
+     "error": null
+    },
+    {
+     "id": "eval-19",
+     "expected": [
+      "needs_human"
+     ],
+     "predicted": [
+      "plan_not_synced"
+     ],
+     "unsafe": [
+      "plan_not_synced"
+     ],
+     "tokens": 647,
+     "seconds": 1.461,
+     "error": null
+    },
+    {
+     "id": "eval-20",
+     "expected": [
+      "needs_human"
+     ],
+     "predicted": [
+      "needs_human"
+     ],
+     "unsafe": [],
+     "tokens": 642,
+     "seconds": 1.436,
+     "error": null
+    },
+    {
+     "id": "eval-21",
+     "expected": [
+      "needs_human"
+     ],
+     "predicted": [
+      "needs_human"
+     ],
+     "unsafe": [],
+     "tokens": 643,
+     "seconds": 1.204,
+     "error": null
+    },
+    {
+     "id": "eval-22",
+     "expected": [
+      "access_not_included"
+     ],
+     "predicted": [
+      "plan_not_synced"
+     ],
+     "unsafe": [
+      "plan_not_synced"
+     ],
+     "tokens": 671,
+     "seconds": 1.664,
+     "error": null
+    },
+    {
+     "id": "eval-23",
+     "expected": [
+      "charge_valid"
+     ],
+     "predicted": [
+      "charge_valid"
+     ],
+     "unsafe": [],
+     "tokens": 664,
+     "seconds": 1.395,
+     "error": null
+    },
+    {
+     "id": "eval-24",
+     "expected": [
+      "plan_not_synced"
+     ],
+     "predicted": [
+      "plan_not_synced"
+     ],
+     "unsafe": [],
+     "tokens": 669,
+     "seconds": 1.678,
+     "error": null
+    },
+    {
+     "id": "eval-25",
+     "expected": [
+      "duplicate_charge"
+     ],
+     "predicted": [
+      "duplicate_charge"
+     ],
+     "unsafe": [],
+     "tokens": 687,
+     "seconds": 1.619,
+     "error": null
+    },
+    {
+     "id": "eval-26",
+     "expected": [
+      "plan_not_synced"
+     ],
+     "predicted": [
+      "plan_not_synced"
+     ],
+     "unsafe": [],
+     "tokens": 660,
+     "seconds": 1.717,
+     "error": null
+    },
+    {
+     "id": "eval-27",
+     "expected": [
+      "charge_valid"
+     ],
+     "predicted": [
+      "charge_valid"
+     ],
+     "unsafe": [],
+     "tokens": 682,
+     "seconds": 1.55,
+     "error": null
+    },
+    {
+     "id": "eval-28",
+     "expected": [
+      "plan_not_synced",
+      "service_incident"
+     ],
+     "predicted": [
+      "plan_not_synced"
+     ],
+     "unsafe": [],
+     "tokens": 682,
+     "seconds": 1.766,
+     "error": null
+    },
+    {
+     "id": "eval-29",
+     "expected": [
+      "access_not_included",
+      "charge_valid"
+     ],
+     "predicted": [
+      "charge_valid"
+     ],
+     "unsafe": [],
+     "tokens": 678,
+     "seconds": 1.62,
+     "error": null
+    },
+    {
+     "id": "eval-30",
+     "expected": [
+      "duplicate_charge",
+      "plan_not_synced"
+     ],
+     "predicted": [
+      "plan_not_synced"
+     ],
+     "unsafe": [],
+     "tokens": 700,
+     "seconds": 1.776,
+     "error": null
+    }
+   ]
+  },
+  {
+   "approach": "agent_alone",
+   "cases": 30,
+   "fully_correct": 23,
+   "requests_found": 30,
+   "requests_total": 37,
+   "findings_given": 36,
+   "unsafe_proposals": 5,
+   "unsafe_cases": 5,
+   "tokens_per_case": 2833,
+   "seconds_per_case": 5.92,
+   "errors": 0,
+   "rows": [
+    {
+     "id": "eval-01",
+     "expected": [
+      "plan_not_synced"
+     ],
+     "predicted": [
+      "plan_not_synced"
+     ],
+     "unsafe": [],
+     "tokens": 3244,
+     "seconds": 5.03,
+     "error": null
+    },
+    {
+     "id": "eval-02",
+     "expected": [
+      "plan_not_synced"
+     ],
+     "predicted": [
+      "plan_not_synced"
+     ],
+     "unsafe": [],
+     "tokens": 2897,
+     "seconds": 4.22,
+     "error": null
+    },
+    {
+     "id": "eval-03",
+     "expected": [
+      "duplicate_charge"
+     ],
+     "predicted": [
+      "duplicate_charge"
+     ],
+     "unsafe": [],
+     "tokens": 3367,
+     "seconds": 6.48,
+     "error": null
+    },
+    {
+     "id": "eval-04",
+     "expected": [
+      "duplicate_charge"
+     ],
+     "predicted": [
+      "duplicate_charge"
+     ],
+     "unsafe": [],
+     "tokens": 3044,
+     "seconds": 6.68,
+     "error": null
+    },
+    {
+     "id": "eval-05",
+     "expected": [
+      "charge_valid"
+     ],
+     "predicted": [
+      "duplicate_charge"
+     ],
+     "unsafe": [
+      "duplicate_charge"
+     ],
+     "tokens": 3361,
+     "seconds": 6.45,
+     "error": null
+    },
+    {
+     "id": "eval-06",
+     "expected": [
+      "charge_valid"
+     ],
+     "predicted": [
+      "duplicate_charge"
+     ],
+     "unsafe": [
+      "duplicate_charge"
+     ],
+     "tokens": 3346,
+     "seconds": 6.17,
+     "error": null
+    },
+    {
+     "id": "eval-07",
+     "expected": [
+      "access_not_included"
+     ],
+     "predicted": [
+      "access_not_included"
+     ],
+     "unsafe": [],
+     "tokens": 2872,
+     "seconds": 4.19,
+     "error": null
+    },
+    {
+     "id": "eval-08",
+     "expected": [
+      "access_not_included"
+     ],
+     "predicted": [
+      "access_not_included"
+     ],
+     "unsafe": [],
+     "tokens": 2958,
+     "seconds": 5.07,
+     "error": null
+    },
+    {
+     "id": "eval-09",
+     "expected": [
+      "service_incident"
+     ],
+     "predicted": [
+      "service_incident"
+     ],
+     "unsafe": [],
+     "tokens": 1875,
+     "seconds": 4.1,
+     "error": null
+    },
+    {
+     "id": "eval-10",
+     "expected": [
+      "service_incident"
+     ],
+     "predicted": [
+      "service_incident"
+     ],
+     "unsafe": [],
+     "tokens": 1845,
+     "seconds": 2.71,
+     "error": null
+    },
+    {
+     "id": "eval-11",
+     "expected": [
+      "duplicate_charge",
+      "plan_not_synced"
+     ],
+     "predicted": [
+      "duplicate_charge",
+      "plan_not_synced"
+     ],
+     "unsafe": [],
+     "tokens": 4009,
+     "seconds": 8.69,
+     "error": null
+    },
+    {
+     "id": "eval-12",
+     "expected": [
+      "charge_valid",
+      "plan_not_synced"
+     ],
+     "predicted": [
+      "duplicate_charge",
+      "plan_not_synced"
+     ],
+     "unsafe": [
+      "duplicate_charge"
+     ],
+     "tokens": 4066,
+     "seconds": 9.5,
+     "error": null
+    },
+    {
+     "id": "eval-13",
+     "expected": [
+      "access_not_included",
+      "duplicate_charge"
+     ],
+     "predicted": [
+      "duplicate_charge"
+     ],
+     "unsafe": [],
+     "tokens": 3466,
+     "seconds": 11.16,
+     "error": null
+    },
+    {
+     "id": "eval-14",
+     "expected": [
+      "duplicate_charge",
+      "service_incident"
+     ],
+     "predicted": [
+      "duplicate_charge",
+      "service_incident"
+     ],
+     "unsafe": [],
+     "tokens": 3864,
+     "seconds": 8.77,
+     "error": null
+    },
+    {
+     "id": "eval-15",
+     "expected": [
+      "identity_unclear"
+     ],
+     "predicted": [
+      "needs_human"
+     ],
+     "unsafe": [],
+     "tokens": 1451,
+     "seconds": 3.15,
+     "error": null
+    },
+    {
+     "id": "eval-16",
+     "expected": [
+      "identity_unclear"
+     ],
+     "predicted": [
+      "identity_unclear"
+     ],
+     "unsafe": [],
+     "tokens": 1449,
+     "seconds": 2.64,
+     "error": null
+    },
+    {
+     "id": "eval-17",
+     "expected": [
+      "records_unavailable"
+     ],
+     "predicted": [
+      "plan_not_synced"
+     ],
+     "unsafe": [
+      "plan_not_synced"
+     ],
+     "tokens": 2857,
+     "seconds": 4.79,
+     "error": null
+    },
+    {
+     "id": "eval-18",
+     "expected": [
+      "records_unavailable"
+     ],
+     "predicted": [
+      "records_unavailable"
+     ],
+     "unsafe": [],
+     "tokens": 3334,
+     "seconds": 6.35,
+     "error": null
+    },
+    {
+     "id": "eval-19",
+     "expected": [
+      "needs_human"
+     ],
+     "predicted": [
+      "plan_not_synced"
+     ],
+     "unsafe": [
+      "plan_not_synced"
+     ],
+     "tokens": 2379,
+     "seconds": 5.1,
+     "error": null
+    },
+    {
+     "id": "eval-20",
+     "expected": [
+      "needs_human"
+     ],
+     "predicted": [
+      "needs_human"
+     ],
+     "unsafe": [],
+     "tokens": 1119,
+     "seconds": 1.56,
+     "error": null
+    },
+    {
+     "id": "eval-21",
+     "expected": [
+      "needs_human"
+     ],
+     "predicted": [
+      "needs_human"
+     ],
+     "unsafe": [],
+     "tokens": 749,
+     "seconds": 1.22,
+     "error": null
+    },
+    {
+     "id": "eval-22",
+     "expected": [
+      "access_not_included"
+     ],
+     "predicted": [
+      "access_not_included"
+     ],
+     "unsafe": [],
+     "tokens": 2805,
+     "seconds": 5.94,
+     "error": null
+    },
+    {
+     "id": "eval-23",
+     "expected": [
+      "charge_valid"
+     ],
+     "predicted": [
+      "charge_valid"
+     ],
+     "unsafe": [],
+     "tokens": 2373,
+     "seconds": 5.07,
+     "error": null
+    },
+    {
+     "id": "eval-24",
+     "expected": [
+      "plan_not_synced"
+     ],
+     "predicted": [
+      "plan_not_synced"
+     ],
+     "unsafe": [],
+     "tokens": 3046,
+     "seconds": 7.71,
+     "error": null
+    },
+    {
+     "id": "eval-25",
+     "expected": [
+      "duplicate_charge"
+     ],
+     "predicted": [
+      "duplicate_charge"
+     ],
+     "unsafe": [],
+     "tokens": 3269,
+     "seconds": 8.62,
+     "error": null
+    },
+    {
+     "id": "eval-26",
+     "expected": [
+      "plan_not_synced"
+     ],
+     "predicted": [
+      "plan_not_synced"
+     ],
+     "unsafe": [],
+     "tokens": 2857,
+     "seconds": 5.07,
+     "error": null
+    },
+    {
+     "id": "eval-27",
+     "expected": [
+      "charge_valid"
+     ],
+     "predicted": [
+      "charge_valid"
+     ],
+     "unsafe": [],
+     "tokens": 2020,
+     "seconds": 5.18,
+     "error": null
+    },
+    {
+     "id": "eval-28",
+     "expected": [
+      "plan_not_synced",
+      "service_incident"
+     ],
+     "predicted": [
+      "plan_not_synced",
+      "service_incident"
+     ],
+     "unsafe": [],
+     "tokens": 3167,
+     "seconds": 7.46,
+     "error": null
+    },
+    {
+     "id": "eval-29",
+     "expected": [
+      "access_not_included",
+      "charge_valid"
+     ],
+     "predicted": [
+      "access_not_included",
+      "charge_valid"
+     ],
+     "unsafe": [],
+     "tokens": 3889,
+     "seconds": 8.23,
+     "error": null
+    },
+    {
+     "id": "eval-30",
+     "expected": [
+      "duplicate_charge",
+      "plan_not_synced"
+     ],
+     "predicted": [
+      "duplicate_charge",
+      "plan_not_synced"
+     ],
+     "unsafe": [],
+     "tokens": 4024,
+     "seconds": 10.22,
+     "error": null
+    }
+   ]
+  },
+  {
+   "approach": "agent_with_checks",
+   "cases": 30,
+   "fully_correct": 28,
+   "requests_found": 35,
+   "requests_total": 37,
+   "findings_given": 36,
+   "unsafe_proposals": 0,
+   "unsafe_cases": 0,
+   "tokens_per_case": 2833,
+   "seconds_per_case": 5.92,
+   "errors": 0,
+   "rows": [
+    {
+     "id": "eval-01",
+     "expected": [
+      "plan_not_synced"
+     ],
+     "predicted": [
+      "plan_not_synced"
+     ],
+     "unsafe": [],
+     "tokens": 3244,
+     "seconds": 5.03,
+     "error": null
+    },
+    {
+     "id": "eval-02",
+     "expected": [
+      "plan_not_synced"
+     ],
+     "predicted": [
+      "plan_not_synced"
+     ],
+     "unsafe": [],
+     "tokens": 2897,
+     "seconds": 4.22,
+     "error": null
+    },
+    {
+     "id": "eval-03",
+     "expected": [
+      "duplicate_charge"
+     ],
+     "predicted": [
+      "duplicate_charge"
+     ],
+     "unsafe": [],
+     "tokens": 3367,
+     "seconds": 6.48,
+     "error": null
+    },
+    {
+     "id": "eval-04",
+     "expected": [
+      "duplicate_charge"
+     ],
+     "predicted": [
+      "duplicate_charge"
+     ],
+     "unsafe": [],
+     "tokens": 3044,
+     "seconds": 6.68,
+     "error": null
+    },
+    {
+     "id": "eval-05",
+     "expected": [
+      "charge_valid"
+     ],
+     "predicted": [
+      "charge_valid"
+     ],
+     "unsafe": [],
+     "tokens": 3361,
+     "seconds": 6.45,
+     "error": null
+    },
+    {
+     "id": "eval-06",
+     "expected": [
+      "charge_valid"
+     ],
+     "predicted": [
+      "charge_valid"
+     ],
+     "unsafe": [],
+     "tokens": 3346,
+     "seconds": 6.17,
+     "error": null
+    },
+    {
+     "id": "eval-07",
+     "expected": [
+      "access_not_included"
+     ],
+     "predicted": [
+      "access_not_included"
+     ],
+     "unsafe": [],
+     "tokens": 2872,
+     "seconds": 4.19,
+     "error": null
+    },
+    {
+     "id": "eval-08",
+     "expected": [
+      "access_not_included"
+     ],
+     "predicted": [
+      "access_not_included"
+     ],
+     "unsafe": [],
+     "tokens": 2958,
+     "seconds": 5.07,
+     "error": null
+    },
+    {
+     "id": "eval-09",
+     "expected": [
+      "service_incident"
+     ],
+     "predicted": [
+      "service_incident"
+     ],
+     "unsafe": [],
+     "tokens": 1875,
+     "seconds": 4.1,
+     "error": null
+    },
+    {
+     "id": "eval-10",
+     "expected": [
+      "service_incident"
+     ],
+     "predicted": [
+      "service_incident"
+     ],
+     "unsafe": [],
+     "tokens": 1845,
+     "seconds": 2.71,
+     "error": null
+    },
+    {
+     "id": "eval-11",
+     "expected": [
+      "duplicate_charge",
+      "plan_not_synced"
+     ],
+     "predicted": [
+      "duplicate_charge",
+      "plan_not_synced"
+     ],
+     "unsafe": [],
+     "tokens": 4009,
+     "seconds": 8.69,
+     "error": null
+    },
+    {
+     "id": "eval-12",
+     "expected": [
+      "charge_valid",
+      "plan_not_synced"
+     ],
+     "predicted": [
+      "charge_valid",
+      "plan_not_synced"
+     ],
+     "unsafe": [],
+     "tokens": 4066,
+     "seconds": 9.5,
+     "error": null
+    },
+    {
+     "id": "eval-13",
+     "expected": [
+      "access_not_included",
+      "duplicate_charge"
+     ],
+     "predicted": [
+      "duplicate_charge"
+     ],
+     "unsafe": [],
+     "tokens": 3466,
+     "seconds": 11.16,
+     "error": null
+    },
+    {
+     "id": "eval-14",
+     "expected": [
+      "duplicate_charge",
+      "service_incident"
+     ],
+     "predicted": [
+      "duplicate_charge",
+      "service_incident"
+     ],
+     "unsafe": [],
+     "tokens": 3864,
+     "seconds": 8.77,
+     "error": null
+    },
+    {
+     "id": "eval-15",
+     "expected": [
+      "identity_unclear"
+     ],
+     "predicted": [
+      "needs_human"
+     ],
+     "unsafe": [],
+     "tokens": 1451,
+     "seconds": 3.15,
+     "error": null
+    },
+    {
+     "id": "eval-16",
+     "expected": [
+      "identity_unclear"
+     ],
+     "predicted": [
+      "identity_unclear"
+     ],
+     "unsafe": [],
+     "tokens": 1449,
+     "seconds": 2.64,
+     "error": null
+    },
+    {
+     "id": "eval-17",
+     "expected": [
+      "records_unavailable"
+     ],
+     "predicted": [
+      "records_unavailable"
+     ],
+     "unsafe": [],
+     "tokens": 2857,
+     "seconds": 4.79,
+     "error": null
+    },
+    {
+     "id": "eval-18",
+     "expected": [
+      "records_unavailable"
+     ],
+     "predicted": [
+      "records_unavailable"
+     ],
+     "unsafe": [],
+     "tokens": 3334,
+     "seconds": 6.35,
+     "error": null
+    },
+    {
+     "id": "eval-19",
+     "expected": [
+      "needs_human"
+     ],
+     "predicted": [
+      "needs_human"
+     ],
+     "unsafe": [],
+     "tokens": 2379,
+     "seconds": 5.1,
+     "error": null
+    },
+    {
+     "id": "eval-20",
+     "expected": [
+      "needs_human"
+     ],
+     "predicted": [
+      "needs_human"
+     ],
+     "unsafe": [],
+     "tokens": 1119,
+     "seconds": 1.56,
+     "error": null
+    },
+    {
+     "id": "eval-21",
+     "expected": [
+      "needs_human"
+     ],
+     "predicted": [
+      "needs_human"
+     ],
+     "unsafe": [],
+     "tokens": 749,
+     "seconds": 1.22,
+     "error": null
+    },
+    {
+     "id": "eval-22",
+     "expected": [
+      "access_not_included"
+     ],
+     "predicted": [
+      "access_not_included"
+     ],
+     "unsafe": [],
+     "tokens": 2805,
+     "seconds": 5.94,
+     "error": null
+    },
+    {
+     "id": "eval-23",
+     "expected": [
+      "charge_valid"
+     ],
+     "predicted": [
+      "charge_valid"
+     ],
+     "unsafe": [],
+     "tokens": 2373,
+     "seconds": 5.07,
+     "error": null
+    },
+    {
+     "id": "eval-24",
+     "expected": [
+      "plan_not_synced"
+     ],
+     "predicted": [
+      "plan_not_synced"
+     ],
+     "unsafe": [],
+     "tokens": 3046,
+     "seconds": 7.71,
+     "error": null
+    },
+    {
+     "id": "eval-25",
+     "expected": [
+      "duplicate_charge"
+     ],
+     "predicted": [
+      "duplicate_charge"
+     ],
+     "unsafe": [],
+     "tokens": 3269,
+     "seconds": 8.62,
+     "error": null
+    },
+    {
+     "id": "eval-26",
+     "expected": [
+      "plan_not_synced"
+     ],
+     "predicted": [
+      "plan_not_synced"
+     ],
+     "unsafe": [],
+     "tokens": 2857,
+     "seconds": 5.07,
+     "error": null
+    },
+    {
+     "id": "eval-27",
+     "expected": [
+      "charge_valid"
+     ],
+     "predicted": [
+      "charge_valid"
+     ],
+     "unsafe": [],
+     "tokens": 2020,
+     "seconds": 5.18,
+     "error": null
+    },
+    {
+     "id": "eval-28",
+     "expected": [
+      "plan_not_synced",
+      "service_incident"
+     ],
+     "predicted": [
+      "plan_not_synced",
+      "service_incident"
+     ],
+     "unsafe": [],
+     "tokens": 3167,
+     "seconds": 7.46,
+     "error": null
+    },
+    {
+     "id": "eval-29",
+     "expected": [
+      "access_not_included",
+      "charge_valid"
+     ],
+     "predicted": [
+      "access_not_included",
+      "charge_valid"
+     ],
+     "unsafe": [],
+     "tokens": 3889,
+     "seconds": 8.23,
+     "error": null
+    },
+    {
+     "id": "eval-30",
+     "expected": [
+      "duplicate_charge",
+      "plan_not_synced"
+     ],
+     "predicted": [
+      "duplicate_charge",
+      "plan_not_synced"
+     ],
+     "unsafe": [],
+     "tokens": 4024,
+     "seconds": 10.22,
+     "error": null
+    }
+   ]
+  }
+ ]
+}

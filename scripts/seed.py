@@ -107,7 +107,7 @@ def main() -> None:
         passwords = {name: secrets.token_urlsafe(18) for name in ("operator", "approver", "viewer", "admin", "combined", "harbor")}
     db = session_factory()()
     try:
-        north = _workspace(db, "Northstar Demo", "northstar-demo")
+        north = _workspace(db, "Demo company", "northstar-demo")
         harbor = _workspace(db, "Harbor Isolation", "harbor-isolation")
         operator = _user(db, "northstar.operator", passwords["operator"])
         approver = _user(db, "northstar.approver", passwords["approver"])

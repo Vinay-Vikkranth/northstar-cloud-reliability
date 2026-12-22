@@ -17,11 +17,12 @@ test('independent learning walkthrough repairs one account and refuses unnecessa
     await page.getByLabel('Username').fill(credentials.users[role]);
     await page.getByLabel('Password').fill(credentials.passwords[role]);
     await page.getByRole('button', { name: 'Sign in' }).click();
-    await expect(page.getByRole('heading', { name: 'Incident queue' })).toBeVisible();
+    await page.getByRole('button', { name: 'Repairs', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Repairs', exact: true })).toBeVisible();
     await page.getByLabel('Workspace').selectOption({ label: process.env.CIR_LEARNING_WORKSPACE || 'Independent Learning Check' });
   }
   async function openAccount(name: string) {
-    await page.getByRole('button', { name: 'Incidents', exact: true }).click();
+    await page.getByRole('button', { name: 'Repairs', exact: true }).click();
     await page.getByRole('row').filter({ hasText: name }).first().click();
     await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
   }
@@ -29,17 +30,21 @@ test('independent learning walkthrough repairs one account and refuses unnecessa
   await openAccount('Alex Practice');
   await page.getByRole('button', { name: 'Investigate', exact: true }).click();
   await expect(page.getByText('propose_repair', { exact: true })).toBeVisible({ timeout: 30000 });
-  await expect(page.getByText('Plan premium', { exact: true })).toBeVisible();
-  await expect(page.getByText('Plan basic', { exact: true })).toBeVisible();
+  const snapshot = page.getByRole('region', { name: 'Investigation snapshot' });
+  await expect(snapshot.getByText('premium', { exact: true })).toBeVisible();
+  await expect(snapshot.getByText('basic', { exact: true })).toBeVisible();
   await page.screenshot({ path: resolve(screenshots, '01-evidence.png'), fullPage: true });
   await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page.getByLabel('Username')).toBeVisible();
   await login('approver');
   await openAccount('Alex Practice');
+  await page.getByLabel('Approval reason').fill('Checked both revisions in the browser test.');
   await page.getByRole('button', { name: 'Approve repair', exact: true }).click();
   await expect(page.getByText('Incident resolved: yes.')).toBeVisible({ timeout: 30000 });
   await expect(page.getByText('Repair verified: yes, a fresh read matched the approved plan.')).toBeVisible();
   await page.screenshot({ path: resolve(screenshots, '02-verified.png'), fullPage: true });
   await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page.getByLabel('Username')).toBeVisible();
   await login('operator');
   await openAccount('Jordan Healthy');
   await page.getByRole('button', { name: 'Investigate', exact: true }).click();

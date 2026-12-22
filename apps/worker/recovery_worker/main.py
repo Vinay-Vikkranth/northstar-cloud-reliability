@@ -28,6 +28,10 @@ def _run(job, execution_owner: str = OWNER, lease_guard=None) -> None:
             run_investigation(job.payload["investigation_id"])
         elif job.kind == "execute_repair":
             execute_intent(db, job.payload["intent_id"], execution_owner, lease_guard=lease_guard)
+        elif job.kind == "desk_run":
+            from recovery_api.desk.runs import execute as execute_desk_run
+
+            execute_desk_run(job.payload["run_id"])
         elif job.kind == "reconcile":
             reconcile_workspace(db, job.payload["workspace_id"])
         elif job.kind == "sync_retry":
@@ -131,7 +135,7 @@ def main() -> None:
     from recovery_api.build_info import BUILD_ID
 
     configure_logging()
-    parser = argparse.ArgumentParser(description="Run the durable Northstar worker")
+    parser = argparse.ArgumentParser(description="Run the durable Deskcheck worker")
     parser.add_argument("--once", action="store_true", help="Drain available jobs then exit, useful for release/crash proofs")
     parser.add_argument("--limit", type=int, default=20)
     args = parser.parse_args()

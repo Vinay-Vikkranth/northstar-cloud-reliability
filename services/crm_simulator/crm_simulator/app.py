@@ -131,7 +131,7 @@ def public_customer(row: Customer, faults: Faults) -> dict:
     return body
 
 
-app = FastAPI(title="Northstar CRM simulator", version="0.1.0")
+app = FastAPI(title="Deskcheck CRM simulator", version="0.1.0")
 from recovery_api.telemetry import install_service_observability
 install_service_observability(app, "northstar-crm-simulator")
 
@@ -236,6 +236,16 @@ def reset(payload: ResetIn, session: Session = Depends(db)) -> dict:
     faults.retry_after_seconds = 1
     session.commit()
     return {"customers": len(payload.customers)}
+
+
+@app.post("/admin/customers", dependencies=[Depends(require_admin)])
+def add_customer(payload: CustomerIn, session: Session = Depends(db)) -> dict:
+    """Add one record without resetting the others."""
+    if session.get(Customer, payload.id) is not None:
+        raise HTTPException(status_code=409, detail="customer already exists")
+    session.add(Customer(**payload.model_dump(), updated_at=utcnow()))
+    session.commit()
+    return {"id": payload.id}
 
 
 @app.patch("/admin/customers/{customer_id}", dependencies=[Depends(require_admin)])

@@ -7,7 +7,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from recovery_api.db import get_session
-from recovery_api.demo import apply_scenario, assert_demo_workspace
+from recovery_api.demo import apply_scenario, assert_demo_workspace, create_lost_reply_case
 from recovery_api.jobs import enqueue, release_pending
 from recovery_api.models import (
     Approval,
@@ -41,11 +41,13 @@ from recovery_api.security import (
 )
 from recovery_api.settings import get_settings
 from recovery_api.syncing import ingest_event, reconcile_workspace
+from recovery_api.timeline import recovery_story
 from recovery_core.hashing import canonical_hash
 from recovery_core.proposals import hash_proposal_fields, isoformat_utc
 
 router = APIRouter(prefix="/api/v1")
 ALLOWED_PROVIDERS = {"crm_simulator", "support_service", "hubspot"}
+HISTORY_LIMIT = 20
 
 
 class LoginIn(BaseModel):
@@ -139,6 +141,9 @@ def login(payload: LoginIn, request: Request, response: Response, db: Session = 
         db.commit()
         _error(429, "rate_limited", "Too many sign-in attempts. Wait and try again.")
     user = db.scalar(select(User).where(User.username == payload.username))
+    if user is None:
+        # Accounts were created under the product's earlier name. The short form signs in to the same account.
+        user = db.scalar(select(User).where(User.username == f"northstar.{payload.username}"))
     if user is None or user.disabled or not verify_password(user.password_hash, payload.password):
         record_login(db, key, False)
         db.commit()
@@ -360,7 +365,19 @@ def cancel(incident_id: UUID, member: Membership = Depends(require("operator")),
         .where(Proposal.incident_id == incident.id, RepairIntent.workspace_id == member.workspace_id)
         .with_for_update()
     ).all()
-    if any(row.state in {"DISPATCHING", "OUTCOME_UNKNOWN", "SUCCEEDED", "RECONCILING", "VERIFIED"} for row in intents) or incident.state in {"EXECUTING", "VERIFYING"}:
+    current_proposals = set(
+        db.scalars(
+            select(Proposal.id).where(
+                Proposal.incident_id == incident.id,
+                Proposal.investigation_run_id == incident.active_investigation_id,
+            )
+        )
+    )
+    # An unsettled write blocks cancellation whichever run started it. A verified
+    # write is finished, so it only blocks the investigation that produced it.
+    unsettled = any(row.state in {"DISPATCHING", "OUTCOME_UNKNOWN", "SUCCEEDED", "RECONCILING"} for row in intents)
+    committed = any(row.state == "VERIFIED" and row.proposal_id in current_proposals for row in intents)
+    if unsettled or committed or incident.state in {"EXECUTING", "VERIFYING"}:
         _error(409, "busy", "A write may already have committed. Cancellation cannot undo it.")
     for row in intents:
         if row.state == "PREPARED":
@@ -709,6 +726,19 @@ def demo_scenario(payload: ScenarioIn, member: Membership = Depends(require("adm
     return result
 
 
+@router.post("/demo/lost-response")
+def demo_lost_response(member: Membership = Depends(require("operator")), db: Session = Depends(get_session)) -> dict:
+    """An operator may run this because it only adds a new fictional record."""
+    workspace = db.get(Workspace, member.workspace_id)
+    try:
+        incident, link = create_lost_reply_case(db, workspace)
+    except PermissionError:
+        _error(403, "forbidden", "The lost-reply demonstration only runs in the local synthetic northstar-demo workspace")
+    audit(db, actor_id=member.user_id, workspace_id=workspace.id, action="demo_lost_reply_created", resource_type="incident", resource_id=str(incident.id))
+    db.commit()
+    return {"incident_id": str(incident.id), "account_id": link.destination_customer_id}
+
+
 @router.post("/demo/reset")
 def demo_reset(member: Membership = Depends(require("administrator")), db: Session = Depends(get_session)) -> dict:
     workspace = db.get(Workspace, member.workspace_id)
@@ -802,16 +832,32 @@ def _incident_brief(db: Session, incident: Incident) -> dict:
 
 
 def _incident_detail(db: Session, incident: Incident) -> dict:
+    """Describe the active investigation. Everything from earlier runs goes in ``history``."""
     link = db.get(CustomerLink, incident.customer_link_id) if incident.customer_link_id else None
-    run = db.get(InvestigationRun, incident.active_investigation_id) if incident.active_investigation_id else None
-    diagnosis = db.scalar(select(Diagnosis).where(Diagnosis.investigation_run_id == run.id)) if run else None
-    proposal = db.scalar(select(Proposal).where(Proposal.incident_id == incident.id).order_by(Proposal.created_at.desc()))
-    repair = None
-    verification = None
+    run = None
+    if incident.active_investigation_id:
+        run = db.scalar(
+            select(InvestigationRun).where(
+                InvestigationRun.id == incident.active_investigation_id,
+                InvestigationRun.incident_id == incident.id,
+                InvestigationRun.workspace_id == incident.workspace_id,
+            )
+        )
+    diagnosis = proposal = repair = verification = None
+    if run:
+        diagnosis = db.scalar(select(Diagnosis).where(Diagnosis.investigation_run_id == run.id))
+        proposal = db.scalar(
+            select(Proposal).where(
+                Proposal.investigation_run_id == run.id,
+                Proposal.incident_id == incident.id,
+                Proposal.workspace_id == incident.workspace_id,
+            )
+        )
     if proposal:
         repair = db.scalar(select(RepairIntent).where(RepairIntent.proposal_id == proposal.id))
-        if repair:
-            verification = db.scalar(select(Verification).where(Verification.repair_intent_id == repair.id))
+    if repair:
+        verification = db.scalar(select(Verification).where(Verification.repair_intent_id == repair.id))
+    history, history_total = _investigation_history(db, incident, run)
     return {
         **_incident_brief(db, incident),
         "description": incident.description,
@@ -819,7 +865,15 @@ def _incident_detail(db: Session, incident: Incident) -> dict:
         "problem": run.summary if run and run.summary else incident.description,
         "investigation": None
         if run is None
-        else {"id": str(run.id), "state": run.state, "mode": run.mode, "provider": run.provider, "model": run.model},
+        else {
+            "id": str(run.id),
+            "state": run.state,
+            "mode": run.mode,
+            "provider": run.provider,
+            "model": run.model,
+            "started_at": run.started_at.isoformat(),
+        },
+        "records": _observed_records(db, run),
         "diagnosis": _diagnosis_view(diagnosis) if diagnosis else None,
         "proposal": _proposal_view(db, proposal) if proposal else None,
         "repair_id": str(repair.id) if repair else None,
@@ -827,7 +881,69 @@ def _incident_detail(db: Session, incident: Incident) -> dict:
         "verification": None
         if verification is None
         else {"outcome": verification.outcome, "limits": verification.limits, "mismatch": verification.mismatch},
+        "recovery": recovery_story(db, proposal, repair, verification),
+        "history": history,
+        "history_total": history_total,
     }
+
+
+def _observed_records(db: Session, run: InvestigationRun | None) -> dict:
+    """The last read of each system by this run, whether or not it led to a proposal."""
+    records: dict = {"source": None, "destination": None}
+    if run is None:
+        return records
+    sides = {"crm": "source", "support": "destination", "support_compare": "destination"}
+    rows = db.scalars(
+        select(Evidence)
+        .where(Evidence.investigation_run_id == run.id, Evidence.source.in_(sides))
+        .order_by(Evidence.observed_at)
+    ).all()
+    for row in rows:
+        content = row.sanitized_content or {}
+        raw_plan = content.get("raw_plan")
+        records[sides[row.source]] = {
+            "status": content.get("status"),
+            "plan": content.get("plan"),
+            "raw_plan": None if raw_plan is None else str(raw_plan)[:80],
+            "revision": content.get("revision"),
+            "observed_at": row.observed_at.isoformat(),
+        }
+    return records
+
+
+def _investigation_history(db: Session, incident: Incident, current: InvestigationRun | None) -> tuple[list[dict], int]:
+    """Earlier runs, newest first. Deliberately omits the proposal hash needed to decide on one."""
+    scope = [InvestigationRun.incident_id == incident.id, InvestigationRun.workspace_id == incident.workspace_id]
+    if current is not None:
+        scope.append(InvestigationRun.id != current.id)
+    total = db.scalar(select(func.count()).select_from(InvestigationRun).where(*scope)) or 0
+    if not total:
+        return [], 0
+    rows = db.execute(
+        select(InvestigationRun, Diagnosis, Proposal, RepairIntent, Verification)
+        .outerjoin(Diagnosis, Diagnosis.investigation_run_id == InvestigationRun.id)
+        .outerjoin(Proposal, Proposal.investigation_run_id == InvestigationRun.id)
+        .outerjoin(RepairIntent, RepairIntent.proposal_id == Proposal.id)
+        .outerjoin(Verification, Verification.repair_intent_id == RepairIntent.id)
+        .where(*scope)
+        .order_by(InvestigationRun.started_at.desc())
+        .limit(HISTORY_LIMIT)
+    ).all()
+    return [
+        {
+            "investigation_id": str(run.id),
+            "state": run.state,
+            "started_at": run.started_at.isoformat(),
+            "cause": diagnosis.cause if diagnosis else None,
+            "next_action": diagnosis.next_action if diagnosis else None,
+            "before": proposal.before_value if proposal else None,
+            "after": proposal.after_value if proposal else None,
+            "decision_state": proposal.decision_state if proposal else None,
+            "repair_state": repair.state if repair else None,
+            "verification_outcome": verification.outcome if verification else None,
+        }
+        for run, diagnosis, proposal, repair, verification in rows
+    ], total
 
 
 def _diagnosis_view(row: Diagnosis) -> dict:

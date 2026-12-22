@@ -9,7 +9,8 @@ async function signIn(page: import("@playwright/test").Page, username: string, p
   await page.getByLabel("Username").fill(username);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { name: "Incident queue" })).toBeVisible();
+  await page.getByRole("button", { name: "Repairs", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Repairs", exact: true })).toBeVisible();
   await page.getByLabel("Workspace").selectOption({ label: "Round3 Verify" });
 }
 
@@ -26,11 +27,14 @@ test("latest process signs in, shows evidence, and verifies a repair", async ({ 
   await expect(page.getByRole("heading", { name: "Quinn Adler" })).toBeVisible();
   await page.getByRole("button", { name: "Investigate" }).click();
   await expect(page.getByText("propose_repair")).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByText("Plan premium").first()).toBeVisible();
-  await expect(page.getByText("Plan basic").first()).toBeVisible();
+  const snapshot = page.getByRole("region", { name: "Investigation snapshot" });
+  await expect(snapshot.getByText("premium", { exact: true })).toBeVisible();
+  await expect(snapshot.getByText("basic", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByLabel("Username")).toBeVisible();
   await signIn(page, credentials.users.approver, credentials.passwords.approver);
   await page.getByRole("row").filter({ hasText: "Quinn Adler" }).first().click();
+  await page.getByLabel("Approval reason").fill("Checked both revisions in the browser test.");
   await page.getByRole("button", { name: "Approve repair" }).click();
   await expect(page.getByText("Incident resolved: yes")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText("Repair verified: yes")).toBeVisible();

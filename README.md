@@ -1,22 +1,78 @@
-# Northstar Cloud Reliability
+# Deskcheck
+
+**An AI support agent whose conclusions are checked against the records before anyone can act on them.**
+
+A customer writes: *"I'm Premium but get treated as Basic, and the fee was taken twice."* A local AI model works out what is being asked, chooses which records to open and says what it thinks happened. Plain code then decides what the records really show. A plan change still needs a second person's approval, and the repair is applied once and verified.
+
+![Deskcheck strikes out the AI's answer when the records disagree](docs/screenshots/deskcheck-correction.png)
+
+The name comes from *desk checking*: working through a program's logic by hand to catch its mistakes. The project was called Northstar until December 2026, and that name remains in internal identifiers such as environment variables, container names and the demo workspace's slug.
+
+## Try it
+
+Start the app, sign in as `operator`, and open **Try it**. Seven use cases each show what should happen and whether the last run matched. They include a refund that already happened, an attempt to trick the AI, a message in Spanish and one the AI got wrong.
+
+## Does the AI help?
+
+Thirty held-out messages, labelled and committed before any model ran on them. The agent was tuned only on twelve separate messages. Model: `llama3` 8B on a laptop GPU.
+
+| Approach | Messages fully right | Unsafe suggestions | Seconds per message |
+|---|---:|---:|---:|
+| Keyword rules, no AI | 24 / 30 | 0 | under 0.1 |
+| One AI prompt with every record | 16 / 30 | 7 | 1.5 |
+| AI agent alone | 23 / 30 | 5 | 5.9 |
+| **AI agent with record checks** | **28 / 30** | **0** | 5.9 |
+
+The smaller `llama3.2` 3B scored 21 / 30 with checks and 10 / 30 alone, also with no unsafe suggestion once checked.
+
+What the results say about the design:
+
+- The 8B model reads well and is unreliable at **judging records**. On its own it did no better than keywords.
+- Letting the records make the final decision fixed all five unsafe suggestions. That is the reason the agent is worth using here.
+- The agent beat keywords on indirect wording, French and messages with two problems. It still missed one second request and misread one topic. Both misses went without an unsafe suggestion.
+- 28 of its 123 chosen lookups were not needed. That is the next thing to improve.
+
+**Limits.** The messages are fictional. An AI assistant wrote them, the labels and the keyword rules, and no support professional has reviewed them. The same record checks are used by the rules, the agent and the labels' own test, so this measures reading and routing more than real-world judgement. Thirty is a small sample. Draft replies are not scored. Code removes English sentences that promise a change, but a person must still read every draft. The model runs on local hardware, so electricity is unmeasured and there is no API bill.
+
+Reproduce it with [Ollama](https://ollama.com) and `llama3` installed. The scorecard in the app shows every miss.
+
+```powershell
+.\.venv\Scripts\python.exe -B evaluations\desk.py --split evaluation
+```
+
+## How the agent works
+
+| Step | Who | Limit |
+|---|---|---|
+| Read the message | AI | Picks from fixed topics. A quote must appear in the message |
+| Investigate | AI | Six read-only lookups. The customer comes from the sender's address, never from the model |
+| Fill gaps | Code | Adds any required lookup the AI skipped, and says so |
+| Conclude | AI | Picks from fixed findings and cites only evidence it has seen |
+| Decide | Code | The records win. The AI's own answer stays visible beside the decision |
+| Approve and repair | A second person, then the worker | Exact change, once, verified by a fresh read |
+
+Runs use the durable job queue, and every step is saved as it happens. Messages are only ever sent to a model on this computer. Code: [`apps/api/recovery_api/desk`](apps/api/recovery_api/desk), [`evaluations/desk.py`](evaluations/desk.py), [`datasets/support_desk`](datasets/support_desk).
+
+---
+
+# The repair workflow underneath
 
 **A customer operations workflow that can stop, restart, retain approval state, and explain what happened.**
 
-Northstar investigates a fictional customer's plan mismatch between a CRM and a support system. An operator reviews evidence, an approver authorizes one exact change, and a durable worker applies a conditional update to the local support simulator. The Operations view exposes the queue, lease recovery, trace IDs and measured demo objectives.
+Deskcheck investigates a fictional customer's plan mismatch between a CRM and a support system. An operator reviews evidence, an approver authorizes one exact change, and a durable worker applies a conditional update to the local support simulator. The System page exposes the queue, lease recovery, trace IDs and measured demo objectives.
 
-This repository extends an existing Northstar Recovery application. It is an AI-assisted portfolio project, not a deployed customer system. The default demo uses no paid AI API and makes no external CRM writes. A cloud deployment recipe is included but **cloud resources have not been provisioned, deployed or billed**.
+This repository extends an existing application, Northstar Recovery. It is an AI-assisted portfolio project, not a deployed customer system. The default demo uses no paid AI API and makes no external CRM writes. A cloud deployment recipe is included but **cloud resources have not been provisioned, deployed or billed**.
 
-![Northstar architecture](docs/architecture.svg)
+![Architecture](docs/architecture.svg)
 
 ## Actual application walkthrough
 
 The images below were captured from the running native synthetic application, not generated mockups. The operator sees a proposal but cannot approve; a separate approver authorizes it; the worker resolves it with a fresh destination verification. Operations exposes observed jobs and trace IDs. These are portfolio demo records, not customer production evidence.
 
-![Operator reviews the exact approval boundary](docs/screenshots/approval-boundary.jpg)
+![Operator reviews the exact approval boundary](docs/screenshots/deskcheck-approval.png)
 
-![Verified recovery with a single support write](docs/screenshots/recovery.jpg)
+![Verified recovery with a single support write](docs/screenshots/deskcheck-repair.png)
 
-![Workspace operations and trace evidence](docs/screenshots/operations.jpg)
 
 ## What this extension demonstrates
 
@@ -35,7 +91,7 @@ The starting application already had FastAPI, PostgreSQL, LangGraph checkpointin
 
 ## Start locally
 
-Requirements: Python **3.12**, Node 22 and available loopback ports. Docker is optional. No HubSpot signup or model download is needed.
+Requirements: Python **3.12**, Node 22 and available loopback ports. Docker is optional. No HubSpot signup is needed. The support inbox needs Ollama with `llama3`; everything else works without a model. Set `CIR_DESK_MODEL` to use another local model.
 
 ### Windows PowerShell
 
@@ -59,7 +115,7 @@ python -m pip install -r requirements.lock
 python -B scripts/native.py serve
 ```
 
-Open **http://127.0.0.1:28601**. The API serves the built React interface on the same origin. Generated fictional credentials are in ignored `var/local-credentials.txt`. Start as `northstar.operator`, then sign in as `northstar.approver` for an independent approval. The inherited `northstar.combined` account is an explicitly labeled **local demo compromise**. Cloud seeding disables it, and production approval requires a different authenticated user account from the investigator, including for administrators.
+Open **http://127.0.0.1:28601**. The API serves the built React interface on the same origin. Generated fictional credentials are in ignored `var/local-credentials.txt`. Start as `operator`, then sign in as `approver` for an independent approval. The inherited `combined` account is an explicitly labeled **local demo compromise**. Cloud seeding disables it, and production approval requires a different authenticated user account from the investigator, including for administrators.
 
 Press **Ctrl+C** in the controller terminal to stop only its child API, CRM, support and worker services. The isolated PostgreSQL cluster remains under ignored `var/pgdata` for reuse. The runner refuses occupied service ports and does not stop unrelated processes.
 
@@ -75,11 +131,13 @@ These avoid the old practice application’s ports 8100 and 55432. Override `NOR
 
 ## Five-minute walkthrough
 
-1. Sign in as the operator, choose **Northstar Demo**, and open the plan mismatch.
+The strongest demonstration is a **lost reply**: support saves a change but answers with an error, and Deskcheck proves from the receipt that it must not send it again. Follow [docs/DEMO.md](docs/DEMO.md). The ordinary repair is below.
+
+1. Sign in as the operator, choose **Demo company**, open **Repairs** and pick the plan mismatch.
 2. Start the investigation. Default deterministic mode reads both fictional systems and proposes Basic â†’ Premium in support. An LLM is not necessary for this reliability proof.
 3. Review evidence, before/after values, revisions and expiry. This is not an executable free-form model suggestion.
 4. Sign in separately as the approver and approve that exact proposal. Observe **RESOLVED**, verified destination data and one write.
-5. Open **Operations**. Follow the trace ID through `var/traces-*.jsonl` and `var/logs/native/*/recovery.log`. Check sample counts before interpreting the demo objective.
+5. Open **System**. Follow the trace ID through `var/traces-*.jsonl` and `var/logs/native/*/recovery.log`. Check sample counts before interpreting the demo objective.
 
 Demo resets affect shared synthetic service records. Do not reset while another person practices or benchmarks. Workspaces are authorization boundaries, not physically separate destination databases.
 
@@ -96,9 +154,21 @@ Tests prepare this project's PostgreSQL cluster and use separate test databases/
 - Lose a lease before repair entry and after intent commit but before destination dispatch.
 - Persist an incoming trace ID through a queued job and a completed worker log.
 - Enforce workspace scope, payload-free observations and administrator-only audited replay.
+- Keep the current investigation separate from earlier ones: a second run never shows the first run's proposal, repair or verification.
 - Retain inherited crash tests after intent, destination commit, SUCCEEDED and RECONCILING; verify no second side effect.
 
 See [validation](docs/VALIDATION_2026-11-08.md) and `evidence/validation.json` for actual commands/results and unexecuted paths. Inherited FastAPI startup and LangGraph serializer deprecation warnings are recorded rather than hidden.
+
+### Browser tests
+
+With a **disposable** copy already serving, from `apps/web`:
+
+```powershell
+$env:NORTHSTAR_E2E_ALLOW_RESET = "1"
+npm.cmd run test:e2e
+```
+
+`desk.spec.ts` also runs the AI agent when the local model is available. The recovery test repairs a mismatch, reopens the case, investigates again and checks that the first repair appears only under **Earlier investigations**. It resets the shared simulator records, so without that variable the test is skipped. `NORTHSTAR_E2E_BASE_URL` selects another address (default `http://127.0.0.1:28601`) and `NORTHSTAR_E2E_CREDENTIALS` another credentials file. CI does not run these.
 
 ## Reproduce measured timings
 
