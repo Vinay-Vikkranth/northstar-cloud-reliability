@@ -8,6 +8,7 @@ COPY services services
 COPY migrations migrations
 COPY alembic.ini alembic.ini
 COPY runbooks runbooks
+COPY datasets datasets
 COPY scripts scripts
 ENV PYTHONPATH=/app/apps/api:/app/apps/worker:/app/services/crm_simulator:/app/services/support_service:/app/packages/recovery_core
 EXPOSE 8101

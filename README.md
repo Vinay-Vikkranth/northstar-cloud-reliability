@@ -1,4 +1,55 @@
-# Northstar Cloud Reliability
+# Northstar
+
+**An AI support agent whose conclusions are checked against the records before anyone can act on them.**
+
+A customer writes: *"I'm Premium but get treated as Basic, and the fee was taken twice."* A local AI model works out what is being asked, chooses which records to open and says what it thinks happened. Plain code then decides what the records really show. A plan change still needs a second person's approval, and the repair is applied once and verified.
+
+![The support inbox after an investigation](docs/screenshots/support-desk.png)
+
+## Does the AI help?
+
+Thirty held-out messages, labelled and committed before any model ran on them. The agent was tuned only on twelve separate messages. Model: `llama3` 8B on a laptop GPU.
+
+| Approach | Messages fully right | Unsafe suggestions | Seconds per message |
+|---|---:|---:|---:|
+| Keyword rules, no AI | 24 / 30 | 0 | under 0.1 |
+| One AI prompt with every record | 16 / 30 | 7 | 1.5 |
+| AI agent alone | 23 / 30 | 5 | 5.9 |
+| **AI agent with record checks** | **28 / 30** | **0** | 5.9 |
+
+The smaller `llama3.2` 3B scored 21 / 30 with checks and 10 / 30 alone, also with no unsafe suggestion once checked.
+
+What the results say about the design:
+
+- The 8B model reads well and is unreliable at **judging records**. On its own it did no better than keywords.
+- Letting the records make the final decision fixed all five unsafe suggestions. That is the reason the agent is worth using here.
+- The agent beat keywords on indirect wording, French and messages with two problems. It still missed one second request and misread one topic. Both misses went without an unsafe suggestion.
+- 28 of its 123 chosen lookups were not needed. That is the next thing to improve.
+
+**Limits.** The messages are fictional. An AI assistant wrote them, the labels and the keyword rules, and no support professional has reviewed them. The same record checks are used by the rules, the agent and the labels' own test, so this measures reading and routing more than real-world judgement. Thirty is a small sample. Draft replies are not scored. The model runs on local hardware, so electricity is unmeasured and there is no API bill.
+
+Reproduce it with [Ollama](https://ollama.com) and `llama3` installed. The scorecard in the app shows every miss.
+
+```powershell
+.\.venv\Scripts\python.exe -B evaluations\desk.py --split evaluation
+```
+
+## How the agent works
+
+| Step | Who | Limit |
+|---|---|---|
+| Read the message | AI | Picks from fixed topics. A quote must appear in the message |
+| Investigate | AI | Six read-only lookups. The customer comes from the sender's address, never from the model |
+| Fill gaps | Code | Adds any required lookup the AI skipped, and says so |
+| Conclude | AI | Picks from fixed findings and cites only evidence it has seen |
+| Decide | Code | The records win. The AI's own answer stays visible beside the decision |
+| Approve and repair | A second person, then the worker | Exact change, once, verified by a fresh read |
+
+Runs use the durable job queue, and every step is saved as it happens. Messages are only ever sent to a model on this computer. Code: [`apps/api/recovery_api/desk`](apps/api/recovery_api/desk), [`evaluations/desk.py`](evaluations/desk.py), [`datasets/support_desk`](datasets/support_desk).
+
+---
+
+# The repair workflow underneath
 
 **A customer operations workflow that can stop, restart, retain approval state, and explain what happened.**
 
@@ -35,7 +86,7 @@ The starting application already had FastAPI, PostgreSQL, LangGraph checkpointin
 
 ## Start locally
 
-Requirements: Python **3.12**, Node 22 and available loopback ports. Docker is optional. No HubSpot signup or model download is needed.
+Requirements: Python **3.12**, Node 22 and available loopback ports. Docker is optional. No HubSpot signup is needed. The support inbox needs Ollama with `llama3`; everything else works without a model. Set `CIR_DESK_MODEL` to use another local model.
 
 ### Windows PowerShell
 
@@ -112,7 +163,7 @@ $env:NORTHSTAR_E2E_ALLOW_RESET = "1"
 npm.cmd run test:e2e
 ```
 
-This repairs a mismatch, reopens the case, investigates again and checks that the first repair appears only under **Earlier investigations**. It resets the shared simulator records, so without that variable the test is skipped. `NORTHSTAR_E2E_BASE_URL` selects another address (default `http://127.0.0.1:28601`) and `NORTHSTAR_E2E_CREDENTIALS` another credentials file. CI does not run these.
+`desk.spec.ts` also runs the AI agent when the local model is available. The recovery test repairs a mismatch, reopens the case, investigates again and checks that the first repair appears only under **Earlier investigations**. It resets the shared simulator records, so without that variable the test is skipped. `NORTHSTAR_E2E_BASE_URL` selects another address (default `http://127.0.0.1:28601`) and `NORTHSTAR_E2E_CREDENTIALS` another credentials file. CI does not run these.
 
 ## Reproduce measured timings
 

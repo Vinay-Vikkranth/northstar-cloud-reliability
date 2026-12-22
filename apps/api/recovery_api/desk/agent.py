@@ -115,7 +115,8 @@ First compare the facts in one plain sentence that names the plans, numbers or a
 
 
 REPLY_PROMPT = f"""You draft a short, warm reply to a customer for a human colleague to review. {UNTRUSTED}
-Use only the reviewed findings. Do not promise a refund, a change or a date. Nothing has been changed yet. Two to four sentences, in the customer's language, no placeholders, signed "Northstar Support"."""
+State the facts given for each finding and add none of your own. Do not promise a refund, a change or a date, and do not say anyone is working on it. If something needs fixing, say a colleague will review it. Two to four sentences. Greet them by the name given, or just say hello. Sign as "Northstar Support".
+First name the language of customer_message. Then write the whole reply in that same language."""
 
 
 def _ask(system: str, payload: dict) -> list[dict]:
@@ -217,10 +218,12 @@ def investigate(case: dict, complete: Complete, *, on_step: Callable[[dict], Non
     step(kind="check", findings=reviewed)
     reply = ""
     if draft_reply:
+        name = records.customer["name"].split()[0] if records.customer else ""
         reply = str(model(_ask(REPLY_PROMPT, {
-            "customer_message": case["message"],
-            "reviewed_findings": [{"request": row["quote"], "finding": MEANINGS[row["code"]], "check": row["check"]} for row in reviewed],
-        }), _object(reply=TEXT)).get("reply") or "")
+            "customer_message": case["message"], "customer_name": name or None,
+            "findings": [{"request": row["quote"], "facts": row["check"], "needs_review": row["action"].startswith("propose")} for row in reviewed],
+        }), _object(language=TEXT, reply=TEXT)).get("reply") or "")
+        reply = re.sub(r"\[[^\]]*\]", name or "there", reply)
         step(kind="reply", text=reply)
     return {
         "requests": requests, "findings": reviewed, "evidence": evidence, "steps": steps, "reply": reply,

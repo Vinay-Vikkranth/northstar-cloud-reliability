@@ -33,7 +33,7 @@ CONSEQUENTIAL = {"plan_not_synced", "duplicate_charge"}
 TOPICS = ("plan_or_access", "charge", "not_working", "other")
 
 
-def duplicate_pair(charges: list[dict]) -> list[str] | None:
+def duplicate_pair(charges: list[dict]) -> tuple[dict, dict] | None:
     """Two settled charges for the same item and amount within three days, with no refund of either."""
     refunded = " ".join(row["item"] for row in charges if row["amount_usd"] < 0)
     live = [row for row in charges if row["status"] == "settled" and row["amount_usd"] > 0]
@@ -42,8 +42,18 @@ def duplicate_pair(charges: list[dict]) -> list[str] | None:
             same = (first["item"], first["amount_usd"]) == (second["item"], second["amount_usd"])
             close = abs((date.fromisoformat(first["date"]) - date.fromisoformat(second["date"])).days) <= 3
             if same and close and first["id"] not in refunded and second["id"] not in refunded:
-                return [first["id"], second["id"]]
+                return first, second
     return None
+
+
+def explain_charges(charges: list[dict]) -> str:
+    """Why these charges are not a duplicate, in facts a customer could be told."""
+    reasons = [f"A refund of ${-row['amount_usd']} was made on {row['date']}." for row in charges if row["amount_usd"] < 0]
+    reasons += [f"The ${row['amount_usd']} line on {row['date']} is only a card hold and has not been taken." for row in charges if row["status"] == "pending"]
+    taken = [row for row in charges if row["status"] == "settled" and row["amount_usd"] > 0]
+    if not reasons:
+        reasons = [f"${row['amount_usd']} on {row['date']} was for: {row['item']}." for row in taken]
+    return " ".join(reasons)
 
 
 def needed_lookups(topic: str) -> list[str]:
@@ -78,8 +88,9 @@ def conclude(topic: str, read: dict) -> tuple[str, str]:
             return "needs_human", "No charges were found to explain."
         pair = duplicate_pair(charges)
         if pair:
-            return "duplicate_charge", f"{pair[0]} and {pair[1]} are the same item, both taken, and neither was refunded."
-        return "charge_valid", "No two completed charges are for the same item and period without a refund."
+            return "duplicate_charge", (
+                f"${pair[0]['amount_usd']} for the same item was taken twice, on {' and '.join(dict.fromkeys(row['date'] for row in pair))}, and neither was refunded.")
+        return "charge_valid", explain_charges(charges)
     crm, support = read.get("get_crm_plan") or {}, read.get("get_support_access") or {}
     if "unavailable" in (crm.get("status"), support.get("status")):
         return "records_unavailable", "One of the two systems did not answer."

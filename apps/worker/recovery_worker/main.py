@@ -28,6 +28,10 @@ def _run(job, execution_owner: str = OWNER, lease_guard=None) -> None:
             run_investigation(job.payload["investigation_id"])
         elif job.kind == "execute_repair":
             execute_intent(db, job.payload["intent_id"], execution_owner, lease_guard=lease_guard)
+        elif job.kind == "desk_run":
+            from recovery_api.desk.runs import execute as execute_desk_run
+
+            execute_desk_run(job.payload["run_id"])
         elif job.kind == "reconcile":
             reconcile_workspace(db, job.payload["workspace_id"])
         elif job.kind == "sync_retry":

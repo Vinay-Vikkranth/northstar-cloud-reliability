@@ -94,14 +94,24 @@ def apply_scenario(db: Session, workspace: Workspace, scenario: str) -> dict:
 
 
 def create_lost_reply_case(db: Session, workspace: Workspace) -> tuple[Incident, CustomerLink]:
-    """Add one fictional customer whose next support write is saved but answered with an error.
+    """Add one fictional customer whose next support write is saved but answered with an error."""
+    return create_case(
+        db, workspace, name="Morgan Vale", prefix="lost",
+        description="Fictional lost-reply demonstration. The CRM says premium and support says basic.",
+        crm={"plan": "premium", "revision": 4},
+        support={"plan": "basic", "revision": 2, "source_revision_applied": 1, "lose_next_reply": True},
+    )
+
+
+def create_case(db: Session, workspace: Workspace, *, name: str, prefix: str, description: str, crm: dict, support: dict) -> tuple[Incident, CustomerLink]:
+    """Add one fictional customer to both simulators and open a plan case for them.
 
     Nothing is reset, and no other account is affected.
     """
     assert_demo_workspace(workspace)
     settings = get_settings()
     if settings.cir_environment == "production":
-        raise PermissionError("Fault demonstrations are disabled in production")
+        raise PermissionError("Demonstration cases are disabled in production")
     connectors = {
         provider: db.scalar(select(ConnectorConfig).where(ConnectorConfig.workspace_id == workspace.id, ConnectorConfig.provider == provider))
         for provider in ("crm_simulator", "support_service")
@@ -109,29 +119,28 @@ def create_lost_reply_case(db: Session, workspace: Workspace) -> tuple[Incident,
     if None in connectors.values():
         raise PermissionError("This demonstration needs both synthetic connectors")
     tag = uuid.uuid4().hex[:8]
-    name = f"Morgan Vale {tag[:4]}"
+    name = f"{name} {tag[:4]}"
     link = CustomerLink(
         workspace_id=workspace.id,
         source_connector_id=connectors["crm_simulator"].id,
-        source_customer_id=f"cus_lost_{tag}",
+        source_customer_id=f"cus_{prefix}_{tag}",
         destination_connector_id=connectors["support_service"].id,
-        destination_customer_id=f"sup_lost_{tag}",
+        destination_customer_id=f"sup_{prefix}_{tag}",
         display_name=name,
         mapping_version="v1",
         created_at=utcnow(),
     )
     _admin(settings.cir_crm_base_url, settings.crm_admin_token, "POST", "/admin/customers",
-           {"id": link.source_customer_id, "display_name": name, "plan": "premium", "revision": 4})
+           {"id": link.source_customer_id, "display_name": name, **crm})
     _admin(settings.cir_support_base_url, settings.support_admin_token, "POST", "/admin/accounts",
-           {"id": link.destination_customer_id, "display_name": name, "plan": "basic", "revision": 2,
-            "source_revision_applied": 1, "lose_next_reply": True})
+           {"id": link.destination_customer_id, "display_name": name, **support})
     db.add(link)
     db.flush()
     incident = Incident(
         workspace_id=workspace.id,
         customer_link_id=link.id,
         title=f"{name} plan differs",
-        description="Fictional lost-reply demonstration. The CRM says premium and support says basic.",
+        description=description,
         state="OPEN",
         severity="medium",
         created_at=utcnow(),

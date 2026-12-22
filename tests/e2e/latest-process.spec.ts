@@ -9,6 +9,7 @@ async function signIn(page: import("@playwright/test").Page, username: string, p
   await page.getByLabel("Username").fill(username);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("button", { name: "Incidents", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Incident queue" })).toBeVisible();
   await page.getByLabel("Workspace").selectOption({ label: "Round3 Verify" });
 }

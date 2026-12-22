@@ -13,6 +13,7 @@ async function signIn(page: import("@playwright/test").Page, username: string, p
   await page.getByLabel("Username").fill(username);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("button", { name: "Incidents", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Incident queue" })).toBeVisible();
 }
 
@@ -117,6 +118,7 @@ test("a lost reply is recovered from its receipt with one write", async ({ page 
 test("mobile queue is reachable from the keyboard", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "mobile", "Viewport check.");
   await signIn(page, credentials.users.viewer, credentials.passwords.viewer);
+  await page.getByRole("button", { name: "Incidents", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Incident queue" })).toBeVisible();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "Incidents" })).toBeVisible();

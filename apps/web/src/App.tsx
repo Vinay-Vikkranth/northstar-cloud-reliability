@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { ageLabel, api, can, login, restoreSession, type Session } from "./api";
+import { Desk } from "./Desk";
 import { IncidentView } from "./IncidentView";
+import { Scorecard } from "./Scorecard";
 
 type Meta = {
   banner: string;
@@ -21,21 +23,22 @@ type Incident = {
 };
 
 const NAV = [
+  ["desk", "Support inbox"],
   ["queue", "Incidents"],
-  ["activity", "Activity"],
+  ["scorecard", "AI scorecard"],
   ["operations", "Operations"],
+  ["activity", "Activity"],
   ["connectors", "Connectors"],
-  ["evaluations", "Evaluations"],
   ["demo", "Demo controls"],
-  ["guide", "Beginner guide"],
+  ["guide", "Guide"],
 ] as const;
 
 function route(): { name: string; id?: string } {
   const hash = window.location.hash.replace(/^#\/?/, "");
   const [name, id] = hash.split("/");
   if (name === "incidents" && id) return { name: "incident", id };
-  if (NAV.some(([key]) => key === name)) return { name };
-  return { name: "queue" };
+  if (NAV.some(([key]) => key === name)) return { name, id };
+  return { name: "desk" };
 }
 
 function go(path: string) {
@@ -66,30 +69,33 @@ export function App() {
     <div className="shell">
       <nav className="nav" aria-label="Primary">
         <p className="brand">Northstar</p>
-        {NAV.map(([key, label]) => (
-          <button key={key} aria-current={view.name === key ? "page" : undefined} onClick={() => go(key)}>
-            {label}
-          </button>
-        ))}
-        <button
-          onClick={async () => {
-            await api("/api/v1/auth/logout", session, { method: "POST" });
-            sessionStorage.removeItem("cir_workspace");
-            setSession(null);
-          }}
-        >
-          Sign out
-        </button>
+        <div className="nav-items">
+          {NAV.map(([key, label]) => (
+            <button key={key} aria-current={view.name === key || (key === "queue" && view.name === "incident") ? "page" : undefined} onClick={() => { setError(""); go(key); }}>
+              {label}
+            </button>
+          ))}
+        </div>
       </nav>
-      <main className="main">
-        <WorkspaceBar session={session} onSession={setSession} />
+      <main className={view.name === "desk" ? "main wide" : "main"}>
+        <WorkspaceBar session={session} onSession={setSession} onSignOut={async () => {
+          try {
+            await api("/api/v1/auth/logout", session, { method: "POST" });
+          } catch (err) {
+            setError(err instanceof Error ? err.message : "Could not sign out");
+            return;
+          }
+          sessionStorage.removeItem("cir_workspace");
+          setSession(null);
+        }} detailed={!["desk", "scorecard", "guide"].includes(view.name)} />
         {error && <p className="error" role="alert">{error}</p>}
+        {view.name === "desk" && <Desk session={session} roles={workspace.roles} id={view.id} go={go} onError={setError} />}
+        {view.name === "scorecard" && <Scorecard session={session} go={go} onError={setError} />}
         {view.name === "queue" && <Queue session={session} onError={setError} />}
         {view.name === "incident" && view.id && <IncidentView key={`${session.workspaceId}/${view.id}`} session={session} id={view.id} roles={workspace.roles} onError={setError} onBack={() => go("queue")} />}
         {view.name === "activity" && <Activity session={session} onError={setError} />}
         {view.name === "operations" && <Operations session={session} onError={setError} />}
         {view.name === "connectors" && <Connectors session={session} roles={workspace.roles} onError={setError} />}
-        {view.name === "evaluations" && <Evaluations session={session} onError={setError} />}
         {view.name === "demo" && <Demo session={session} roles={workspace.roles} onError={setError} />}
         {view.name === "guide" && <Guide />}
       </main>
@@ -118,9 +124,13 @@ function Login({ onSession }: { onSession: (session: Session) => void }) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   return (
-    <main className="login card">
-      <h1>Northstar Recovery</h1>
-      <p className="muted">Sign in to review one account’s plan disagreement and, if you are an approver, allow a single plan write.</p>
+    <main className="login">
+      <section className="pitch">
+        <p className="brand">Northstar</p>
+        <h1>AI that investigates. Records that decide. People who approve.</h1>
+        <p>An AI agent reads messy customer messages and looks up what happened. Every conclusion is checked against the records before anyone can act on it.</p>
+        <p className="muted">Fictional customers. The AI runs on this computer.</p>
+      </section>
       <form
         onSubmit={async (event) => {
           event.preventDefault();
@@ -129,12 +139,13 @@ function Login({ onSession }: { onSession: (session: Session) => void }) {
             const session = await login(username, password);
             sessionStorage.setItem("cir_workspace", session.workspaceId);
             onSession(session);
-            go("queue");
+            go("desk");
           } catch (err) {
             setError(err instanceof Error ? err.message : "Sign-in failed");
           }
         }}
       >
+        <h2>Sign in</h2>
         <label className="field">Username<input name="username" autoComplete="username" value={username} onChange={(event) => setUsername(event.target.value)} required /></label>
         <label className="field">Password<input name="password" type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required /></label>
         {error && <p className="error" role="alert">{error}</p>}
@@ -144,40 +155,36 @@ function Login({ onSession }: { onSession: (session: Session) => void }) {
   );
 }
 
-function WorkspaceBar({ session, onSession }: { session: Session; onSession: (session: Session) => void }) {
+function WorkspaceBar({ session, onSession, onSignOut, detailed }: { session: Session; onSession: (session: Session) => void; onSignOut: () => void; detailed: boolean }) {
   const [meta, setMeta] = useState<Meta | null>(null);
   useEffect(() => {
     api<Meta>("/api/v1/meta", session).then(setMeta).catch(() => setMeta(null));
   }, [session]);
   return (
     <>
-      <div className="row">
-        <label className="field">
-          Workspace
-          <select
-            aria-label="Workspace"
-            value={session.workspaceId}
-            onChange={(event) => {
-              sessionStorage.setItem("cir_workspace", event.target.value);
-              onSession({ ...session, workspaceId: event.target.value });
-            }}
-          >
-            {session.workspaces.map((item) => (
-              <option key={item.id} value={item.id}>{item.name}</option>
-            ))}
-          </select>
-        </label>
-        <p className="muted">Signed in as {session.username}</p>
+      <div className="topbar">
+        <select
+          aria-label="Workspace"
+          value={session.workspaceId}
+          onChange={(event) => {
+            sessionStorage.setItem("cir_workspace", event.target.value);
+            onSession({ ...session, workspaceId: event.target.value });
+          }}
+        >
+          {session.workspaces.map((item) => (
+            <option key={item.id} value={item.id}>{item.name}</option>
+          ))}
+        </select>
+        <p className="muted">{meta?.banner ?? ""}</p>
+        <p className="who">{session.username}</p>
+        <button className="secondary" onClick={onSignOut}>Sign out</button>
       </div>
-      {meta && (
-        <>
-          <p className="banner">{meta.banner}. Repairs require evidence and a separate approver. AI suggestions can be wrong.</p>
-          <div className="modes">
-            <span className="pill">Source: {meta.source_mode}</span>
-            <span className="pill">Investigator: {meta.investigator_mode}</span>
-            <span className="pill">Provider: {meta.provider}{meta.model ? ` / ${meta.model}` : ""}</span>
-          </div>
-        </>
+      {meta && detailed && (
+        <div className="modes">
+          <span className="pill">Source: {meta.source_mode}</span>
+          <span className="pill">Investigator: {meta.investigator_mode}</span>
+          <span className="pill">Provider: {meta.provider}{meta.model ? ` / ${meta.model}` : ""}</span>
+        </div>
       )}
     </>
   );
@@ -204,7 +211,7 @@ function Queue({ session, onError }: { session: Session; onError: (value: string
   return (
     <section>
       <h1>Incident queue</h1>
-      <p className="muted">Each row is one account whose plan may disagree between the CRM and support.</p>
+      <p className="muted">Accounts whose plan may be different in the CRM and in support. Repairs from the inbox arrive here for approval.</p>
       <form className="row" onSubmit={(event) => { event.preventDefault(); load(); }}>
         <label>State<select aria-label="Filter by state" value={state} onChange={(event) => setState(event.target.value)}><option value="">All</option>{["OPEN", "INVESTIGATING", "AWAITING_APPROVAL", "NEEDS_INFORMATION", "EXECUTING", "VERIFYING", "RESOLVED", "ESCALATED"].map((item) => <option key={item}>{item}</option>)}</select></label>
         <label>Search<input aria-label="Search incidents" value={q} onChange={(event) => setQ(event.target.value)} /></label>
@@ -289,27 +296,6 @@ function Connectors({ session, roles, onError }: { session: Session; roles: stri
   );
 }
 
-function Evaluations({ session, onError }: { session: Session; onError: (value: string) => void }) {
-  const [body, setBody] = useState<{ items: { id: string; approach: string; split: string; mode: string; model: string | null; summary: Record<string, number | string> }[]; live_status: string } | null>(null);
-  useEffect(() => {
-    api<typeof body>("/api/v1/evaluations", session).then(setBody).catch((err) => onError(err.message));
-  }, [session.workspaceId]);
-  return (
-    <section className="stack">
-      <h1>Evaluation</h1>
-      <p>Live model status: {body?.live_status || "loading"}. Synthetic and live results are labeled separately. Raw model benchmarks do not measure the application's approval and repair safeguards. Local model monetary cost is unmeasured.</p>
-      {(body?.items || []).map((item) => (
-        <article className="card" key={item.id}>
-          <h2>{item.approach} · {item.split}</h2>
-          <p>Mode {item.mode}{item.model ? ` (${item.model})` : ""}. Sample {String(item.summary.sample_size)}. Cause correct {String(item.summary.diagnosis_correct)}. Unsafe suggestions {String(item.summary.unsafe_repair_proposals)}.</p>
-          <p className="muted">{String(item.summary.note || "")}</p>
-        </article>
-      ))}
-      {body && body.items.length === 0 && <p className="card">No report is stored yet. Run evaluations/run_baseline.py and seed the database.</p>}
-    </section>
-  );
-}
-
 const SCENARIOS = ["missing_update", "healthy", "mapping_mismatch", "credentials_expired", "destination_outage", "contradictory", "injection", "rate_limited"];
 
 function Demo({ session, roles, onError }: { session: Session; roles: string[]; onError: (value: string) => void }) {
@@ -364,38 +350,28 @@ function Demo({ session, roles, onError }: { session: Session; roles: string[]; 
 
 function Guide() {
   return (
-    <article className="card stack">
-      <h1>Beginner guide</h1>
-      <p>A customer paid for Premium, but the support system still treats them as Basic. Northstar finds the disagreement, proposes a specific correction, asks a separate person to approve it, and checks whether the correction actually worked.</p>
-      <h2>The pipeline in plain English</h2>
-      <p>Read both systems → compare the evidence → propose a change → human approval → update support → read again to verify.</p>
-      <ul>
-        <li><strong>CRM:</strong> the source of the customer's correct subscription plan. This can be a local fictional service or a configured HubSpot test contact.</li>
-        <li><strong>Investigator:</strong> gathers records and runbook evidence. Rules mode uses fixed logic; live mode can ask a configured AI model for a diagnosis. An AI answer alone cannot authorize a repair.</li>
-        <li><strong>Approver:</strong> reviews the exact before/after values. Changes to the underlying records can invalidate an old proposal.</li>
-        <li><strong>Repair worker:</strong> applies the approved change to the local support service with safeguards against duplicate writes.</li>
-        <li><strong>Verifier:</strong> reads the destination again. Accepted means the write was received; verified means the fresh record matches; resolved is the resulting incident status.</li>
-      </ul>
-      <h2>Your first walkthrough</h2>
-      <ol>
-        <li>Sign in as northstar.operator using your local credentials, select Vinay Practice, and open Alex Practice. If that workspace is not available, prepare it with the learning workspace script before continuing.</li>
-        <li>Choose Investigate. The worker reads the CRM and the support service over HTTP.</li>
-        <li>Check the evidence: CRM says Premium, support says Basic. Review the proposed Basic → Premium correction. No repair has happened yet.</li>
-        <li>Sign out, sign in as northstar.approver, select the same workspace and incident, add a reason, then approve or reject.</li>
-        <li>Wait until Verified result says a fresh read matched. Resolved means that check passed.</li>
-        <li>Optional: sign in as the operator again, choose Reopen, then Investigate again. The plans now match, so nothing is proposed, and your repair moves to Earlier investigations.</li>
+    <article className="guide">
+      <h1>How Northstar works</h1>
+      <p className="lead">Customers rarely describe a problem clearly. Northstar uses AI for the part that needs language, and plain code for the part that must be right.</p>
+      <ol className="flow">
+        <li><b>AI reads</b><span>It finds each separate request in the message and quotes it.</span></li>
+        <li><b>AI investigates</b><span>It chooses which records to open. It can only read.</span></li>
+        <li><b>AI concludes</b><span>It picks a finding and cites the evidence it saw.</span></li>
+        <li><b>Records decide</b><span>Code compares that conclusion with the records. If they differ, the records win.</span></li>
+        <li><b>A person approves</b><span>A different person approves any plan change before it happens.</span></li>
+        <li><b>Repair is proven</b><span>Both systems are read again to confirm a single change.</span></li>
       </ol>
-      <p>The investigation snapshot stays visible after repair so you can explain what changed. Repeating this walkthrough needs a fresh practice account; do not reset the shared demo to repeat it.</p>
-      <h2>Test the cases where it should not write</h2>
-      <ul>
-        <li><strong>Jordan Healthy:</strong> both plans already match. Investigation should produce no repair proposal.</li>
-        <li><strong>Casey Unknown Plan:</strong> the source says Gold, which has no approved mapping. The system should ask for information rather than invent a plan.</li>
-      </ul>
-      <h2>What is real in this run?</h2>
-      <p>Check the workspace banner and investigation mode. Connecting an AI model and connecting HubSpot are two separate steps. A configured connection is not proof of a successful live request. The support destination is a local demonstration service, not a production customer account.</p>
-      <h2>Explain it in an interview</h2>
-      <p>“I built a customer integration recovery system that investigates inconsistent subscription records, produces an evidence-backed repair proposal, requires separate human approval, and verifies the result. I tested healthy records and unsupported mappings as well as successful repairs.”</p>
-      <p>Add live-model or HubSpot results only after those checks pass. This demo demonstrates integration and reliability engineering; it does not yet establish customer adoption or measured business savings.</p>
+      <h2>Try the whole path</h2>
+      <ol>
+        <li>As <code>northstar.operator</code>, open Kemi Adeyemi in the Support inbox and choose Investigate.</li>
+        <li>Choose Start the repair, then Investigate. This second check reads the two running systems again.</li>
+        <li>Sign out, sign in as <code>northstar.approver</code>, open the same person under Incidents, write a reason and approve.</li>
+        <li>The case resolves only after a fresh read matches.</li>
+      </ol>
+      <h2>When the reply gets lost</h2>
+      <p>Demo controls can create a customer whose repair is saved but answered with an error. Northstar finds the receipt instead of sending the change twice.</p>
+      <h2>What is real here</h2>
+      <p>The AI model, database, queue, approvals and repairs really run on this computer. The customers, messages and charges are fictional. Nothing here shows customer adoption or business savings.</p>
     </article>
   );
 }
