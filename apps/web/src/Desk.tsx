@@ -1,15 +1,22 @@
 import { useEffect, useRef, useState } from "react";
 import { api, can, type Session } from "./api";
+import { Stages, type Stage } from "./brand";
 import { ACTIONS, FINDINGS, TOOLS, type Finding, type Message, type Overview, type Run, type Step } from "./deskTypes";
 
-// Chosen to show different behaviour, including attempts to trick the AI.
-const FEATURED = ["eval-11", "eval-06", "eval-23", "eval-15", "eval-24", "dev-11"];
+const FIRST = "eval-11";
+const FILTERS: Record<string, (item: Message) => boolean> = {
+  All: () => true,
+  New: (item) => !item.run,
+  "To do": (item) => (item.run?.actions ?? []).some((action) => ["approve", "person"].includes(ACTIONS[action].tone)),
+  Answered: (item) => item.run?.state === "done" && item.run.actions.every((action) => !["approve", "person"].includes(ACTIONS[action].tone)),
+};
 
 type Props = { session: Session; roles: string[]; id?: string; go: (path: string) => void; onError: (value: string) => void };
 
 export function Desk({ session, roles, id, go, onError }: Props) {
   const [data, setData] = useState<Overview | null>(null);
   const [q, setQ] = useState("");
+  const [filter, setFilter] = useState("All");
   async function load() {
     try {
       setData(await api<Overview>("/api/v1/desk", session));
@@ -19,14 +26,16 @@ export function Desk({ session, roles, id, go, onError }: Props) {
     }
   }
   useEffect(() => { load(); }, [session.workspaceId]);
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const open = list.current?.querySelector<HTMLElement>("[aria-current]");
+    if (open && list.current) list.current.scrollTop = open.offsetTop - list.current.offsetTop - 60;
+  }, [data === null]);
   if (!data) return <p className="pad">Loading messages…</p>;
 
-  const selected = data.messages.find((item) => item.id === (id ?? FEATURED[0])) ?? data.messages[0];
-  const featured = FEATURED.map((key) => data.messages.find((item) => item.id === key)).filter((item) => item !== undefined);
+  const selected = data.messages.find((item) => item.id === (id ?? FIRST)) ?? data.messages[0];
   const words = q.trim().toLowerCase();
-  const rest = data.messages.filter((item) => words
-    ? `${item.name} ${item.message} ${item.tags.join(" ")}`.toLowerCase().includes(words)
-    : !FEATURED.includes(item.id));
+  const shown = data.messages.filter((item) => FILTERS[filter](item) && (!words || `${item.name} ${item.message} ${item.tags.join(" ")}`.toLowerCase().includes(words)));
   const row = (item: Message) => (
     <button key={item.id} className="mail" aria-current={item.id === selected.id ? "true" : undefined} onClick={() => go(`desk/${item.id}`)}>
       <span className="mail-top"><strong>{item.name}</strong><RowState item={item} /></span>
@@ -37,13 +46,15 @@ export function Desk({ session, roles, id, go, onError }: Props) {
     <div className={`desk ${id ? "has-id" : ""}`}>
       <section className="inbox" aria-label="Messages">
         <header>
-          <h1>Support inbox</h1>
+          <h1>Inbox</h1>
           <input aria-label="Search messages" type="search" placeholder="Search messages" value={q} onChange={(event) => setQ(event.target.value)} />
+          <div className="filters" role="group" aria-label="Filter messages">
+            {Object.keys(FILTERS).map((name) => <button key={name} aria-pressed={filter === name} onClick={() => setFilter(name)}>{name} <span>{data.messages.filter(FILTERS[name]).length}</span></button>)}
+          </div>
         </header>
-        <div className="mails">
-          {!words && <><h2>Start here</h2>{featured.map(row)}</>}
-          <h2>{words ? `${rest.length} found` : "All messages"}</h2>
-          {rest.map(row)}
+        <div className="mails" ref={list}>
+          {shown.map(row)}
+          {shown.length === 0 && <p className="muted none">No messages here.</p>}
         </div>
       </section>
       <Investigation key={`${session.workspaceId}/${selected.id}`} session={session} roles={roles} item={selected} model={data.model} onChange={load} go={go} />
@@ -152,9 +163,10 @@ function Investigation({ session, roles, item, model, onChange, go }: {
       {!run && !runId && (
         <section className="empty">
           <h3>What will the AI do?</h3>
-          <p>It works out what {item.name === "Unknown sender" ? "the sender" : item.name.split(" ")[0]} is asking, chooses which records to open, and says what it thinks happened. Your records then decide what is true. Nothing is changed without a person.</p>
+          <p>It works out what {item.name === "Unknown sender" ? "the sender" : item.name.split(" ")[0]} is asking, chooses which records to open, and says what it thinks happened. The records then decide what is true. Nothing is changed without a person.</p>
         </section>
       )}
+      {run && <Stages label="Progress" items={stages(run)} />}
       {run && <div className="work">
         <section className="decisions" aria-label="Decisions" aria-live="polite">
           {run.result
@@ -163,7 +175,7 @@ function Investigation({ session, roles, item, model, onChange, go }: {
           {run.result?.reply && (
             <section className="reply" aria-labelledby="reply-heading">
               <h3 id="reply-heading">Draft reply</h3>
-              <p className="muted">Written by the AI. Check it before you use it. Northstar does not send it.</p>
+              <p className="muted">Written by the AI. Check it before you use it. It is not sent from here.</p>
               <p className="reply-text">{run.result.reply}</p>
             </section>
           )}
@@ -190,20 +202,42 @@ function Decision({ finding, run, session, operator, go, onError }: {
     }
   }
   return (
-    <section className={`decision ${info.tone}`}>
+    <section className={finding.agreed ? "decision" : "decision struck"}>
       <p className="quote">“{finding.quote}”</p>
-      <h3>{info.title}</h3>
-      <span className={`chip ${info.tone}`}>{info.next}</span>
+      {!finding.agreed && <p className="said">AI said <s>{FINDINGS[finding.model_code].title}</s></p>}
+      <div className="shows">
+        <p>{finding.agreed ? "AI and records agree" : "Records show"}</p>
+        <h3>{info.title}</h3>
+      </div>
       <p>{finding.check}</p>
-      {finding.agreed
-        ? <p className="verdict"><b>AI and records agree.</b></p>
-        : <p className="verdict corrected"><b>AI corrected.</b> It said “{FINDINGS[finding.model_code].title.toLowerCase()}”. The records do not support that.</p>}
-      {finding.code === "plan_not_synced" && (run.incident_id
-        ? <button className="secondary" onClick={() => go(`incidents/${run.incident_id}`)}>Open the repair case</button>
-        : operator && <button className="primary" disabled={busy} onClick={openCase}>Start the repair</button>)}
-      {finding.code === "duplicate_charge" && <p className="muted">Refunds are made by a person outside this demo.</p>}
+      <div className="outcome">
+        <span className={`chip ${info.tone}`}>{info.next}</span>
+        {finding.code === "plan_not_synced" && (run.incident_id
+          ? <button className="secondary" onClick={() => go(`incidents/${run.incident_id}`)}>Open the repair case</button>
+          : operator && <button className="primary" disabled={busy} onClick={openCase}>Start the repair</button>)}
+        {finding.code === "duplicate_charge" && <span className="muted">A person makes refunds outside this demo.</span>}
+      </div>
     </section>
   );
+}
+
+function stages(run: Run): Stage[] {
+  const find = <K extends Step["kind"]>(kind: K) => run.steps.find((step): step is Extract<Step, { kind: K }> => step.kind === kind);
+  const read = find("read"), conclude = run.steps.some((step) => step.kind === "conclude"), check = run.steps.find((step) => step.kind === "check");
+  const lookups = run.steps.filter((step) => step.kind === "lookup").length;
+  const fixed = check && "findings" in check ? check.findings.filter((row) => !row.agreed).length : 0;
+  const items: [string, boolean, string?][] = [
+    ["Read", !!read, read && `${read.requests.length} ${read.requests.length === 1 ? "request" : "requests"}`],
+    ["Look up", conclude, lookups ? `${lookups} ${lookups === 1 ? "record" : "records"}` : undefined],
+    ["Answer", conclude, conclude ? "AI’s view" : undefined],
+    ["Check", !!check, check && (fixed ? `${fixed} corrected` : "All agreed")],
+    ["Reply", run.steps.some((step) => step.kind === "reply"), run.result ? "Draft" : undefined],
+  ];
+  const next = items.findIndex(([, done]) => !done);
+  const live = run.state === "queued" || run.state === "running";
+  return items.map(([label, done, detail], index) => ({
+    label, detail, state: done ? (label === "Check" && fixed ? "bad" : "done") : index === next && live ? "now" : "todo",
+  }));
 }
 
 function Trace({ steps, active, run }: { steps: Step[]; active: boolean; run: Run }) {

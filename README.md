@@ -1,10 +1,16 @@
-# Northstar
+# Deskcheck
 
 **An AI support agent whose conclusions are checked against the records before anyone can act on them.**
 
 A customer writes: *"I'm Premium but get treated as Basic, and the fee was taken twice."* A local AI model works out what is being asked, chooses which records to open and says what it thinks happened. Plain code then decides what the records really show. A plan change still needs a second person's approval, and the repair is applied once and verified.
 
-![The support inbox after an investigation](docs/screenshots/support-desk.png)
+![Deskcheck strikes out the AI's answer when the records disagree](docs/screenshots/deskcheck-correction.png)
+
+The name comes from *desk checking*: working through a program's logic by hand to catch its mistakes. The project was called Northstar until December 2026, and that name remains in internal identifiers such as environment variables, container names and the demo workspace's slug.
+
+## Try it
+
+Start the app, sign in as `operator`, and open **Try it**. Seven use cases each show what should happen and whether the last run matched. They include a refund that already happened, an attempt to trick the AI, a message in Spanish and one the AI got wrong.
 
 ## Does the AI help?
 
@@ -26,7 +32,7 @@ What the results say about the design:
 - The agent beat keywords on indirect wording, French and messages with two problems. It still missed one second request and misread one topic. Both misses went without an unsafe suggestion.
 - 28 of its 123 chosen lookups were not needed. That is the next thing to improve.
 
-**Limits.** The messages are fictional. An AI assistant wrote them, the labels and the keyword rules, and no support professional has reviewed them. The same record checks are used by the rules, the agent and the labels' own test, so this measures reading and routing more than real-world judgement. Thirty is a small sample. Draft replies are not scored. The model runs on local hardware, so electricity is unmeasured and there is no API bill.
+**Limits.** The messages are fictional. An AI assistant wrote them, the labels and the keyword rules, and no support professional has reviewed them. The same record checks are used by the rules, the agent and the labels' own test, so this measures reading and routing more than real-world judgement. Thirty is a small sample. Draft replies are not scored. Code removes English sentences that promise a change, but a person must still read every draft. The model runs on local hardware, so electricity is unmeasured and there is no API bill.
 
 Reproduce it with [Ollama](https://ollama.com) and `llama3` installed. The scorecard in the app shows every miss.
 
@@ -53,21 +59,20 @@ Runs use the durable job queue, and every step is saved as it happens. Messages 
 
 **A customer operations workflow that can stop, restart, retain approval state, and explain what happened.**
 
-Northstar investigates a fictional customer's plan mismatch between a CRM and a support system. An operator reviews evidence, an approver authorizes one exact change, and a durable worker applies a conditional update to the local support simulator. The Operations view exposes the queue, lease recovery, trace IDs and measured demo objectives.
+Deskcheck investigates a fictional customer's plan mismatch between a CRM and a support system. An operator reviews evidence, an approver authorizes one exact change, and a durable worker applies a conditional update to the local support simulator. The System page exposes the queue, lease recovery, trace IDs and measured demo objectives.
 
-This repository extends an existing Northstar Recovery application. It is an AI-assisted portfolio project, not a deployed customer system. The default demo uses no paid AI API and makes no external CRM writes. A cloud deployment recipe is included but **cloud resources have not been provisioned, deployed or billed**.
+This repository extends an existing application, Northstar Recovery. It is an AI-assisted portfolio project, not a deployed customer system. The default demo uses no paid AI API and makes no external CRM writes. A cloud deployment recipe is included but **cloud resources have not been provisioned, deployed or billed**.
 
-![Northstar architecture](docs/architecture.svg)
+![Architecture](docs/architecture.svg)
 
 ## Actual application walkthrough
 
 The images below were captured from the running native synthetic application, not generated mockups. The operator sees a proposal but cannot approve; a separate approver authorizes it; the worker resolves it with a fresh destination verification. Operations exposes observed jobs and trace IDs. These are portfolio demo records, not customer production evidence.
 
-![Operator reviews the exact approval boundary](docs/screenshots/approval-boundary.jpg)
+![Operator reviews the exact approval boundary](docs/screenshots/deskcheck-approval.png)
 
-![Verified recovery with a single support write](docs/screenshots/recovery.jpg)
+![Verified recovery with a single support write](docs/screenshots/deskcheck-repair.png)
 
-![Workspace operations and trace evidence](docs/screenshots/operations.jpg)
 
 ## What this extension demonstrates
 
@@ -110,7 +115,7 @@ python -m pip install -r requirements.lock
 python -B scripts/native.py serve
 ```
 
-Open **http://127.0.0.1:28601**. The API serves the built React interface on the same origin. Generated fictional credentials are in ignored `var/local-credentials.txt`. Start as `northstar.operator`, then sign in as `northstar.approver` for an independent approval. The inherited `northstar.combined` account is an explicitly labeled **local demo compromise**. Cloud seeding disables it, and production approval requires a different authenticated user account from the investigator, including for administrators.
+Open **http://127.0.0.1:28601**. The API serves the built React interface on the same origin. Generated fictional credentials are in ignored `var/local-credentials.txt`. Start as `operator`, then sign in as `approver` for an independent approval. The inherited `combined` account is an explicitly labeled **local demo compromise**. Cloud seeding disables it, and production approval requires a different authenticated user account from the investigator, including for administrators.
 
 Press **Ctrl+C** in the controller terminal to stop only its child API, CRM, support and worker services. The isolated PostgreSQL cluster remains under ignored `var/pgdata` for reuse. The runner refuses occupied service ports and does not stop unrelated processes.
 
@@ -126,13 +131,13 @@ These avoid the old practice application’s ports 8100 and 55432. Override `NOR
 
 ## Five-minute walkthrough
 
-The strongest demonstration is a **lost reply**: support saves a change but answers with an error, and Northstar proves from the receipt that it must not send it again. Follow [docs/DEMO.md](docs/DEMO.md). The ordinary repair is below.
+The strongest demonstration is a **lost reply**: support saves a change but answers with an error, and Deskcheck proves from the receipt that it must not send it again. Follow [docs/DEMO.md](docs/DEMO.md). The ordinary repair is below.
 
-1. Sign in as the operator, choose **Northstar Demo**, and open the plan mismatch.
+1. Sign in as the operator, choose **Demo company**, open **Repairs** and pick the plan mismatch.
 2. Start the investigation. Default deterministic mode reads both fictional systems and proposes Basic â†’ Premium in support. An LLM is not necessary for this reliability proof.
 3. Review evidence, before/after values, revisions and expiry. This is not an executable free-form model suggestion.
 4. Sign in separately as the approver and approve that exact proposal. Observe **RESOLVED**, verified destination data and one write.
-5. Open **Operations**. Follow the trace ID through `var/traces-*.jsonl` and `var/logs/native/*/recovery.log`. Check sample counts before interpreting the demo objective.
+5. Open **System**. Follow the trace ID through `var/traces-*.jsonl` and `var/logs/native/*/recovery.log`. Check sample counts before interpreting the demo objective.
 
 Demo resets affect shared synthetic service records. Do not reset while another person practices or benchmarks. Workspaces are authorization boundaries, not physically separate destination databases.
 

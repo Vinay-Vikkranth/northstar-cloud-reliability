@@ -109,16 +109,28 @@ def test_the_reply_is_given_the_real_reason_and_no_placeholder_survives():
         def __call__(self, messages, schema):
             if "reply" in schema["properties"]:
                 self.seen.append(messages)
-                return {"reply": "Dear [Customer], thanks."}, 1
+                return {"reply": "Dear [Customer], a refund was made on the eleventh and nothing more is owed to you."}, 1
             return super().__call__(messages, schema)
 
     model = Placeholder(["charge"])
     result = investigate(find("eval-06"), model)
-    assert result["reply"] == "Dear Finn, thanks."
+    assert result["reply"].startswith("Dear Finn, a refund was made")
     assert result["findings"][0]["check"] == "A refund of $49 was made on 2026-12-11."
     assert "A refund of $49" in str(model.seen[-1])
     pending = investigate(find("eval-27"), Scripted(["charge"]), draft_reply=False)
     assert "card hold" in pending["findings"][0]["check"]
+
+
+def test_a_draft_cannot_promise_a_change_or_stop_at_the_greeting():
+    from recovery_api.desk.agent import safe_reply
+
+    facts = ["Both systems say Basic."]
+    promised = "Hello Hugo, both of our systems currently show that your account is on the Basic plan. We will make sure to update your support status. Customer Support"
+    assert "update" not in safe_reply(promised, "Hugo", facts) and "Basic plan" in safe_reply(promised, "Hugo", facts)
+    assert facts[0] in safe_reply("Hello Hugo,", "Hugo", facts)
+    assert facts[0] in safe_reply("Hello Hugo. We'll refund you today.", "Hugo", facts)
+    honest = "Hello Finn,\n\nA refund of $49 was made on 2026-12-11. A colleague will review the transaction.\n\nCustomer Support"
+    assert safe_reply(honest, "Finn", facts) == honest
 
 
 def test_keyword_baseline_returns_known_findings():

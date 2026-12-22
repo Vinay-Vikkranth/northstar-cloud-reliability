@@ -18,7 +18,7 @@ from recovery_api.settings import get_settings
 from recovery_api.telemetry import configure_logging, tracer
 from recovery_core.redact import redact_text
 
-app = FastAPI(title="Northstar Recovery", version="0.1.0")
+app = FastAPI(title="Deskcheck", version="0.1.0")
 app.include_router(router)
 app.include_router(operations_router)
 app.include_router(desk_router)

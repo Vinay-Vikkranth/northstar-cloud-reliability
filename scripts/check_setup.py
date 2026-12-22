@@ -11,7 +11,7 @@ from recovery_api.settings import Settings
 
 def main():
     settings = Settings(_env_file=ROOT / ".env")
-    print("Northstar setup check (configuration is not live verification)")
+    print("Deskcheck setup check (configuration is not live verification)")
     for name, url in (
         ("Website", "http://127.0.0.1:8100/"),
         ("API", "http://127.0.0.1:28601/health/ready"),

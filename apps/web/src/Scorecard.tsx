@@ -37,7 +37,7 @@ export function Scorecard({ session, go, onError }: { session: Session; go: (pat
       <p className="lead">Thirty messages were labelled and set aside before any AI saw them. Each approach answered every one. A message with two problems counts only if both are right.</p>
       <div className="charts">
         <Bars title="Messages fully right" note={`out of ${final.cases}, more is better`} rows={card.approaches} value={(row) => row.fully_correct} max={final.cases} />
-        <Bars title="Unsafe suggestions" note="plan changes or refunds the customer was not owed, fewer is better" rows={card.approaches} value={(row) => row.unsafe_proposals} max={Math.max(1, ...card.approaches.map((row) => row.unsafe_proposals))} />
+        <Bars title="Unsafe suggestions" note="plan changes or refunds the customer was not owed, fewer is better" rows={card.approaches} tone="risk" value={(row) => row.unsafe_proposals} max={Math.max(1, ...card.approaches.map((row) => row.unsafe_proposals))} />
       </div>
       <dl className="facts">
         <div><dt>AI conclusions corrected by the records</dt><dd>{card.findings_corrected}</dd></div>
@@ -47,14 +47,14 @@ export function Scorecard({ session, go, onError }: { session: Session; go: (pat
       </dl>
       <h2>Every message, including the misses</h2>
       <label className="check"><input type="checkbox" checked={onlyMisses} onChange={(event) => setOnlyMisses(event.target.checked)} /> Show only the {misses.length} it got wrong</label>
-      <div className="ops-table"><table className="results">
+      <div className="panel"><table className="results stackable">
         <thead><tr><th>Message</th><th>Right answer</th><th>Agent’s answer</th></tr></thead>
         <tbody>{rows.map((row) => {
           const right = String(row.expected) === String(row.predicted);
           return <tr key={row.id}>
             <td><button className="link" onClick={() => go(`desk/${row.id}`)}>{card.messages[row.id].message}</button></td>
-            <td>{names(row.expected)}</td>
-            <td><b className={right ? "right" : "wrong"}>{right ? "Right" : "Wrong"}</b>{!right && <>: {names(row.predicted)}</>}</td>
+            <td data-label="Right answer">{names(row.expected)}</td>
+            <td data-label="Agent"><b className={right ? "right" : "wrong"}>{right ? "Right" : "Wrong"}</b>{!right && <>: {names(row.predicted)}</>}</td>
           </tr>;
         })}</tbody>
       </table></div>
@@ -64,9 +64,9 @@ export function Scorecard({ session, go, onError }: { session: Session; go: (pat
   );
 }
 
-function Bars({ title, note, rows, value, max }: { title: string; note: string; rows: Approach[]; value: (row: Approach) => number; max: number }) {
+function Bars({ title, note, rows, value, max, tone = "" }: { title: string; note: string; tone?: string; rows: Approach[]; value: (row: Approach) => number; max: number }) {
   return (
-    <figure className="bars">
+    <figure className={`bars ${tone}`}>
       <figcaption><strong>{title}</strong> <span className="muted">{note}</span></figcaption>
       {rows.map((row) => (
         <div key={row.approach} className={row.approach === FINAL ? "bar final" : "bar"} title={`${NAMES[row.approach]}: ${value(row)}. ${row.requests_found} of ${row.requests_total} requests right, ${row.seconds_per_case} seconds per message.`}>

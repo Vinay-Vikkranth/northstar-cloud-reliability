@@ -42,7 +42,7 @@ def bootstrap(username: str, workspace_name: str) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Create the first local administrator.")
     parser.add_argument("--username", default="northstar.admin")
-    parser.add_argument("--workspace-name", default="Northstar Demo")
+    parser.add_argument("--workspace-name", default="Demo company")
     args = parser.parse_args()
     bootstrap(args.username, args.workspace_name)
 

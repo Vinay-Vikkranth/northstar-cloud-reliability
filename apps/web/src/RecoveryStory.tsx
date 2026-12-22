@@ -1,3 +1,5 @@
+import { person } from "./brand";
+
 export type StoryEvent = { at: string; kind: string; by?: string; reason?: string | null; http_status?: number | null };
 
 export type Proof = {
@@ -21,8 +23,8 @@ function describe(event: StoryEvent): [title: string, detail: string] {
   const reason = event.reason ? `“${event.reason}”` : "";
   switch (event.kind) {
     case "proposed": return ["Change proposed", "Based on fresh reads of both systems. Nothing was written."];
-    case "approved": return [`Approved by ${event.by}`, reason];
-    case "rejected": return [`Rejected by ${event.by}`, reason];
+    case "approved": return [`Approved by ${person(event.by)}`, reason];
+    case "rejected": return [`Rejected by ${person(event.by)}`, reason];
     case "accepted": return ["Support accepted the change", "The reply arrived normally."];
     case "server_error": return [`Support answered with an error${event.http_status ? ` (HTTP ${event.http_status})` : ""}`, "The change was sent, so it may or may not have been saved. Sending it again blindly would be unsafe."];
     case "no_reply": return ["No reply arrived", "The connection failed or timed out, so the change may or may not have been saved."];
@@ -49,7 +51,7 @@ export function RecoveryStory({ story }: { story: Story }) {
   return (
     <section className="card" aria-labelledby="story-heading">
       <h2 id="story-heading">What happened</h2>
-      {recovered && <p className="ok">The error was misleading: support had saved the change. Northstar found the receipt and did not send it again.</p>}
+      {recovered && <p className="ok">The error was misleading: support had saved the change. Deskcheck found the receipt and did not send it again.</p>}
       <ol className="timeline">
         {events.map((event, index) => {
           const [title, detail] = describe(event);

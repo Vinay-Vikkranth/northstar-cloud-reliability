@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ageLabel, api, can, type Session } from "./api";
+import { Stages, type Stage } from "./brand";
+import { STATES } from "./Repairs";
 import { RecoveryStory, type Story } from "./RecoveryStory";
 
 type ObservedRecord = {
@@ -135,6 +137,19 @@ function nextStep(item: IncidentDetail, roles: string[], expired: boolean): stri
   }
 }
 
+function stages(item: IncidentDetail): Stage[] {
+  const verified = item.verification?.outcome === "verified";
+  const decision = item.proposal?.decision_state;
+  const stopped = ["FAILED", "ESCALATED"].includes(item.repair_state ?? "");
+  const running = item.state === "INVESTIGATING";
+  return [
+    { label: "Check", state: running ? "now" : item.diagnosis ? "done" : "todo", detail: running ? "Reading both" : item.diagnosis ? "Both read" : "Not started" },
+    { label: "Approve", state: decision === "approved" ? "done" : decision === "rejected" ? "bad" : item.state === "AWAITING_APPROVAL" ? "now" : "todo", detail: decision === "approved" ? "Approved" : decision === "rejected" ? "Rejected" : item.state === "AWAITING_APPROVAL" ? "Needs a person" : undefined },
+    { label: "Repair", state: verified || item.state === "VERIFYING" ? "done" : stopped ? "bad" : item.state === "EXECUTING" ? "now" : "todo", detail: verified ? "Applied" : stopped ? "Stopped" : undefined },
+    { label: "Confirm", state: verified ? "done" : item.state === "VERIFYING" ? "now" : "todo", detail: verified ? "Read again" : undefined },
+  ];
+}
+
 function RecordCard({ title, record, running }: { title: string; record: ObservedRecord | null; running: boolean }) {
   let body = <p className="muted">{running ? "Not read yet." : "Not read by this investigation."}</p>;
   if (record) {
@@ -239,7 +254,7 @@ export function IncidentView({ session, id, roles, onError, onBack }: {
     }
   }
 
-  if (!item) return <p>Loading incident…</p>;
+  if (!item) return <p>Loading repair…</p>;
   const { proposal, diagnosis, investigation, verification } = item;
   const verified = verification?.outcome === "verified";
   const running = item.state === "INVESTIGATING";
@@ -253,11 +268,13 @@ export function IncidentView({ session, id, roles, onError, onBack }: {
   return (
     <article className="stack">
       <div>
-        <button className="secondary" onClick={onBack}>Back to queue</button>
+        <button className="link" onClick={onBack}>All repairs</button>
         <h1 className="incident-title">{item.account}</h1>
-        <p>{headline(item)}</p>
-        <p className="muted">{item.state} · {item.severity} · owner {item.owner} · age {ageLabel(item.age_seconds)}</p>
+        <p className="lead">{headline(item)}</p>
+        <p className="muted">{STATES[item.state] ?? item.state}. Severity {item.severity}. Owner {item.owner}. Opened {ageLabel(item.age_seconds)} ago.</p>
       </div>
+
+      <Stages label="Progress" items={stages(item)} />
 
       <section className="card next-step" aria-labelledby="next-heading">
         <h2 id="next-heading">What to do next</h2>

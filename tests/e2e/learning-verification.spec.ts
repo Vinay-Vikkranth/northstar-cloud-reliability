@@ -17,12 +17,12 @@ test('independent learning walkthrough repairs one account and refuses unnecessa
     await page.getByLabel('Username').fill(credentials.users[role]);
     await page.getByLabel('Password').fill(credentials.passwords[role]);
     await page.getByRole('button', { name: 'Sign in' }).click();
-    await page.getByRole('button', { name: 'Incidents', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Incident queue' })).toBeVisible();
+    await page.getByRole('button', { name: 'Repairs', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Repairs', exact: true })).toBeVisible();
     await page.getByLabel('Workspace').selectOption({ label: process.env.CIR_LEARNING_WORKSPACE || 'Independent Learning Check' });
   }
   async function openAccount(name: string) {
-    await page.getByRole('button', { name: 'Incidents', exact: true }).click();
+    await page.getByRole('button', { name: 'Repairs', exact: true }).click();
     await page.getByRole('row').filter({ hasText: name }).first().click();
     await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
   }

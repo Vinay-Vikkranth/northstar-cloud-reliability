@@ -14,6 +14,7 @@ test('real HubSpot read and local AI produce a separately approved local repair'
     await page.getByLabel('Username').fill(credentials.users[role]);
     await page.getByLabel('Password').fill(credentials.passwords[role]);
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await page.getByRole('button', { name: 'Repairs', exact: true }).click();
     await page.getByLabel('Workspace').selectOption({label: 'HubSpot + Local AI'});
     await page.getByRole('row').filter({hasText: 'Alex Recovery Demo'}).click();
     await expect(page.getByRole('heading', {name: 'Alex Recovery Demo', exact: true})).toBeVisible();

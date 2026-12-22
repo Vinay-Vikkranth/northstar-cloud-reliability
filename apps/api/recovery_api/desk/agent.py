@@ -115,7 +115,7 @@ First compare the facts in one plain sentence that names the plans, numbers or a
 
 
 REPLY_PROMPT = f"""You draft a short, warm reply to a customer for a human colleague to review. {UNTRUSTED}
-State the facts given for each finding and add none of your own. Do not promise a refund, a change or a date, and do not say anyone is working on it. If something needs fixing, say a colleague will review it. Two to four sentences. Greet them by the name given, or just say hello. Sign as "Northstar Support".
+State the facts given for each finding and add none of your own. Do not promise a refund, a change or a date, and do not say anyone is working on it. If something needs fixing, say a colleague will review it. Two to four sentences. Greet them by the name given, or just say hello. Sign as "Customer Support".
 First name the language of customer_message. Then write the whole reply in that same language."""
 
 
@@ -156,6 +156,21 @@ def _judge(request: dict, read: dict, ask: Callable[[list[dict], dict], dict]) -
     code = answer.get("finding") if answer.get("finding") in options else "needs_human"
     cited = [item for item in dict.fromkeys(answer.get("evidence_ids") or []) if item in ids]
     return {**request, "code": code, "why": str(answer.get("comparison") or ""), "evidence": cited}
+
+
+# English only. Other languages rely on the prompt and on the person who reads the draft.
+PROMISE = re.compile(
+    r"\b(?:we|i)(?:['’]ll| will| are going to|['’]re going to)\b[^.!?]*"
+    r"\b(?:updat\w*|chang\w*|switch\w*|upgrad\w*|refund\w*|fix\w*|correct\w*|credit\w*|restor\w*|resolv\w*)\b", re.I)
+
+
+def safe_reply(reply: str, name: str, facts: list[str]) -> str:
+    """Drop sentences that promise an action nobody approved. If little is left, state the facts instead."""
+    lines = [" ".join(part for part in re.split(r"(?<=[.!?])\s+", line) if not PROMISE.search(part)) for line in reply.strip().splitlines()]
+    kept = "\n".join(lines).strip()
+    if len(kept.split()) >= 12:
+        return kept
+    return f"Hello {name or 'there'},\n\n{' '.join(facts)} A colleague will review your message.\n\nCustomer Support"
 
 
 def investigate(case: dict, complete: Complete, *, on_step: Callable[[dict], None] = lambda step: None,
@@ -223,7 +238,7 @@ def investigate(case: dict, complete: Complete, *, on_step: Callable[[dict], Non
             "customer_message": case["message"], "customer_name": name or None,
             "findings": [{"request": row["quote"], "facts": row["check"], "needs_review": row["action"].startswith("propose")} for row in reviewed],
         }), _object(language=TEXT, reply=TEXT)).get("reply") or "")
-        reply = re.sub(r"\[[^\]]*\]", name or "there", reply)
+        reply = safe_reply(re.sub(r"\[[^\]]*\]", name or "there", reply), name, [row["check"] for row in reviewed])
         step(kind="reply", text=reply)
     return {
         "requests": requests, "findings": reviewed, "evidence": evidence, "steps": steps, "reply": reply,

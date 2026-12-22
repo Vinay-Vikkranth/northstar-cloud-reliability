@@ -6,9 +6,9 @@ Start the app with `.\.venv\Scripts\python.exe -B scripts\native.py serve` and o
 
 | Time | Do | Say |
 |---|---|---|
-| 0:00 | Sign in as `northstar.operator`. Open **Demo controls** and choose **Create a lost-reply case**. | The customer paid for Premium. Support still says Basic. The CRM owns the plan. |
+| 0:00 | Sign in as `operator`. On **Try it**, under **Lose the reply**, choose **Create this case**. | The customer paid for Premium. Support still says Basic. The CRM owns the plan. |
 | 0:45 | Choose **Investigate**. | It reads both systems and proposes one exact change. I can see it, but my role cannot approve it. |
-| 1:45 | Sign out. Sign in as `northstar.approver`, open the same customer, write a reason and approve. | The approval covers this account, field, value and these revisions. If any of them moves, the repair stops. |
+| 1:45 | Sign out. Sign in as `approver`, open the same customer under **Repairs**, write a reason and approve. | The approval covers this account, field, value and these revisions. If any of them moves, the repair stops. |
 | 2:30 | Read **What happened**. Pause on the red step. | Support returned HTTP 500. Would you send it again? You cannot tell from the error whether it was saved. |
 | 3:15 | Point to **Receipt found**, then **0 → 1** writes and revision **2 → 3**. | The worker asked support for the receipt of that exact operation. It was already saved, so nothing was sent again. |
 | 4:00 | Reload the page, then copy the trace ID and search for it in `var/logs/native/*/recovery.log`. | The story comes from saved records, and one ID follows the request through the API, worker, CRM and support. |
@@ -29,4 +29,4 @@ Start the app with `.\.venv\Scripts\python.exe -B scripts\native.py serve` and o
 | Worker stops after the write is saved | A new worker recovers with one write | `test_crash_after_destination_commit_replays_the_receipt` |
 | CRM plan with no approved mapping | No proposal | `test_second_run_with_an_unmapped_plan_shows_the_raw_value_and_no_repair` |
 
-`northstar.combined` can do both steps. It is a labeled local compromise, so prefer the separate users.
+`combined` can do both steps. It is a labeled local compromise, so prefer the separate users.

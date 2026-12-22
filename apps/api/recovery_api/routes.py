@@ -141,6 +141,9 @@ def login(payload: LoginIn, request: Request, response: Response, db: Session = 
         db.commit()
         _error(429, "rate_limited", "Too many sign-in attempts. Wait and try again.")
     user = db.scalar(select(User).where(User.username == payload.username))
+    if user is None:
+        # Accounts were created under the product's earlier name. The short form signs in to the same account.
+        user = db.scalar(select(User).where(User.username == f"northstar.{payload.username}"))
     if user is None or user.disabled or not verify_password(user.password_hash, payload.password):
         record_login(db, key, False)
         db.commit()

@@ -135,7 +135,7 @@ def main() -> None:
     from recovery_api.build_info import BUILD_ID
 
     configure_logging()
-    parser = argparse.ArgumentParser(description="Run the durable Northstar worker")
+    parser = argparse.ArgumentParser(description="Run the durable Deskcheck worker")
     parser.add_argument("--once", action="store_true", help="Drain available jobs then exit, useful for release/crash proofs")
     parser.add_argument("--limit", type=int, default=20)
     args = parser.parse_args()

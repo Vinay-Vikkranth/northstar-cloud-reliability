@@ -131,7 +131,7 @@ def public_customer(row: Customer, faults: Faults) -> dict:
     return body
 
 
-app = FastAPI(title="Northstar CRM simulator", version="0.1.0")
+app = FastAPI(title="Deskcheck CRM simulator", version="0.1.0")
 from recovery_api.telemetry import install_service_observability
 install_service_observability(app, "northstar-crm-simulator")
 

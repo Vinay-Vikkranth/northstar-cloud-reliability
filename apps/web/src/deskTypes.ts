@@ -9,7 +9,7 @@ export type Step =
   | { kind: "conclude" | "check"; at: number; findings: Finding[] }
   | { kind: "reply"; at: number; text: string };
 export type RunState = "queued" | "running" | "done" | "failed";
-export type RunBrief = { id: string; case_id: string; state: RunState; created_at: string; actions: string[] };
+export type RunBrief = { id: string; case_id: string; state: RunState; created_at: string; custom: boolean; actions: string[] };
 export type Run = RunBrief & {
   message: string; model: string; steps: Step[]; error: string | null; incident_id: string | null;
   result: { findings: Finding[]; evidence: Evidence[]; reply: string; customer: { name: string; email: string } | null; tokens: number; model_calls: number; seconds: number } | null;

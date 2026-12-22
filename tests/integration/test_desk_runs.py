@@ -145,3 +145,28 @@ def test_another_workspace_cannot_read_a_run(people):
     assert outsider.get(f"/api/v1/desk/runs/{run['id']}").status_code == 404
     assert outsider.post(f"/api/v1/desk/runs/{run['id']}/case").status_code == 404
     assert all(message["run"] is None for message in outsider.get("/api/v1/desk").json()["messages"])
+
+
+def test_the_short_name_signs_in_to_the_same_account(services):
+    from fastapi.testclient import TestClient
+    from recovery_api.main import app
+    from recovery_api.models import LoginAttempt, User
+    from recovery_api.security import hash_password
+
+    short = f"op{uuid.uuid4().hex[:8]}"
+    db = session_factory()()
+    db.add(User(username=f"northstar.{short}", password_hash=hash_password("a-long-test-password"), created_at=utcnow()))
+    db.commit()
+    db.close()
+    client = TestClient(app)
+    try:
+        for name in (short, f"northstar.{short}"):
+            reply = client.post("/api/v1/auth/login", json={"username": name, "password": "a-long-test-password"})
+            assert reply.status_code == 200 and reply.json()["username"] == f"northstar.{short}"
+        assert client.post("/api/v1/auth/login", json={"username": short, "password": "not-the-password"}).status_code == 401
+    finally:
+        # A leftover failure would count towards the sign-in limit in the next run.
+        db = session_factory()()
+        db.query(LoginAttempt).delete()
+        db.commit()
+        db.close()

@@ -60,7 +60,7 @@ class Faults(Base):
 
 engine = create_engine(DATABASE_URL, pool_pre_ping=True)
 SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
-app = FastAPI(title="Northstar support service", version="0.1.0")
+app = FastAPI(title="Deskcheck support service", version="0.1.0")
 from recovery_api.telemetry import install_service_observability
 install_service_observability(app, "northstar-support-simulator")
 

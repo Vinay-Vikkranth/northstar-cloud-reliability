@@ -46,6 +46,7 @@ def _error(status: int, code: str, message: str) -> None:
 
 def _brief(run: DeskRun) -> dict:
     return {"id": str(run.id), "case_id": run.case_id, "state": run.state, "created_at": run.created_at.isoformat(),
+            "custom": run.message != cases.find(run.case_id)["message"],
             "actions": [row["action"] for row in (run.result or {}).get("findings", [])]}
 
 

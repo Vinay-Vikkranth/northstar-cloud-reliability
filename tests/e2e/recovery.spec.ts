@@ -13,8 +13,8 @@ async function signIn(page: import("@playwright/test").Page, username: string, p
   await page.getByLabel("Username").fill(username);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await page.getByRole("button", { name: "Incidents", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Incident queue" })).toBeVisible();
+  await page.getByRole("button", { name: "Repairs", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Repairs", exact: true })).toBeVisible();
 }
 
 async function signOut(page: import("@playwright/test").Page) {
@@ -37,6 +37,7 @@ test("a second investigation keeps the first repair in history", async ({ page }
     if (message.type() === "error") errors.push(message.text());
   });
   await signIn(page, credentials.users.admin, credentials.passwords.admin);
+  await page.getByRole("button", { name: "System", exact: true }).click();
   await page.getByRole("button", { name: "Demo controls" }).click();
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Reset demo workspace" }).click();
@@ -55,10 +56,12 @@ test("a second investigation keeps the first repair in history", async ({ page }
   await expect(page.getByText("Incident resolved: yes")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText("Repair verified: yes")).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("run-a-verified.png"), fullPage: true });
+  const repaired = page.url();
   await signOut(page);
 
   // Run B reads two records that now agree. Run A's repair must not describe it.
-  await openAlex(page, "operator");
+  await signIn(page, credentials.users.operator, credentials.passwords.operator);
+  await page.goto(repaired); // Earlier resets can leave other cases with the same name.
   await page.getByRole("button", { name: "Reopen" }).click();
   await page.getByRole("button", { name: "Investigate again" }).click();
   await expect(page.getByRole("heading", { name: "The plans already match" })).toBeVisible({ timeout: 30_000 });
@@ -83,6 +86,7 @@ test("a lost reply is recovered from its receipt with one write", async ({ page 
   test.skip(testInfo.project.name !== "desktop", "The recovery is checked once.");
   // Adds one fictional customer and resets nothing.
   await signIn(page, credentials.users.operator, credentials.passwords.operator);
+  await page.getByRole("button", { name: "System", exact: true }).click();
   await page.getByRole("button", { name: "Demo controls" }).click();
   await expect(page.getByRole("button", { name: "Reset demo workspace" })).toHaveCount(0);
   await page.getByRole("button", { name: "Create a lost-reply case" }).click();
@@ -91,6 +95,8 @@ test("a lost reply is recovered from its receipt with one write", async ({ page 
   const customer = (await heading.textContent()) ?? "";
   await page.getByRole("button", { name: "Investigate" }).click();
   await expect(page.getByText("Waiting for an approver")).toBeVisible({ timeout: 30_000 });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: testInfo.outputPath("waiting.png"), fullPage: true });
   await signOut(page);
 
   await signIn(page, credentials.users.approver, credentials.passwords.approver);
@@ -107,6 +113,7 @@ test("a lost reply is recovered from its receipt with one write", async ({ page 
       await expect(story.getByText("0 → 1")).toBeVisible();
       await expect(page.getByRole("button", { name: "Approve repair" })).toHaveCount(0);
     });
+    await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({ path: testInfo.outputPath(`lost-reply-${view}.png`), fullPage: true });
     await page.reload();
   }
@@ -118,10 +125,10 @@ test("a lost reply is recovered from its receipt with one write", async ({ page 
 test("mobile queue is reachable from the keyboard", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "mobile", "Viewport check.");
   await signIn(page, credentials.users.viewer, credentials.passwords.viewer);
-  await page.getByRole("button", { name: "Incidents", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Incident queue" })).toBeVisible();
+  await page.getByRole("button", { name: "Repairs", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Repairs", exact: true })).toBeVisible();
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("button", { name: "Incidents" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Repairs" })).toBeVisible();
 });
 
 test("viewer cannot approve", async ({ page }, testInfo) => {
