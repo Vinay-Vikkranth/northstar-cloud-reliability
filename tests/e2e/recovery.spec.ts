@@ -78,6 +78,42 @@ test("a second investigation keeps the first repair in history", async ({ page }
   expect(errors).toEqual([]);
 });
 
+test("a lost reply is recovered from its receipt with one write", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "The recovery is checked once.");
+  // Adds one fictional customer and resets nothing.
+  await signIn(page, credentials.users.operator, credentials.passwords.operator);
+  await page.getByRole("button", { name: "Demo controls" }).click();
+  await expect(page.getByRole("button", { name: "Reset demo workspace" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Create a lost-reply case" }).click();
+  const heading = page.getByRole("heading", { name: /^Morgan Vale/ });
+  await expect(heading).toBeVisible();
+  const customer = (await heading.textContent()) ?? "";
+  await page.getByRole("button", { name: "Investigate" }).click();
+  await expect(page.getByText("Waiting for an approver")).toBeVisible({ timeout: 30_000 });
+  await signOut(page);
+
+  await signIn(page, credentials.users.approver, credentials.passwords.approver);
+  await page.getByRole("row").filter({ hasText: customer }).click();
+  await page.getByLabel("Approval reason").fill("CRM is newer and support has not changed.");
+  await page.getByRole("button", { name: "Approve repair" }).click();
+  const story = page.getByRole("region", { name: "What happened" });
+  await expect(story.getByText("Both systems read again")).toBeVisible({ timeout: 30_000 });
+  for (const view of ["live", "reloaded"]) {
+    await test.step(view, async () => {
+      await expect(story.getByText("Support answered with an error (HTTP 500)")).toBeVisible();
+      await expect(story.getByText("Receipt found")).toBeVisible();
+      await expect(story.getByText("Proof that this repair changed the record exactly once")).toBeVisible();
+      await expect(story.getByText("0 → 1")).toBeVisible();
+      await expect(page.getByRole("button", { name: "Approve repair" })).toHaveCount(0);
+    });
+    await page.screenshot({ path: testInfo.outputPath(`lost-reply-${view}.png`), fullPage: true });
+    await page.reload();
+  }
+  await page.setViewportSize({ width: 375, height: 800 });
+  await expect(story).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+});
+
 test("mobile queue is reachable from the keyboard", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "mobile", "Viewport check.");
   await signIn(page, credentials.users.viewer, credentials.passwords.viewer);

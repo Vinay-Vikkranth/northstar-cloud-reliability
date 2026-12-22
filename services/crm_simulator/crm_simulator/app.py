@@ -238,6 +238,16 @@ def reset(payload: ResetIn, session: Session = Depends(db)) -> dict:
     return {"customers": len(payload.customers)}
 
 
+@app.post("/admin/customers", dependencies=[Depends(require_admin)])
+def add_customer(payload: CustomerIn, session: Session = Depends(db)) -> dict:
+    """Add one record without resetting the others."""
+    if session.get(Customer, payload.id) is not None:
+        raise HTTPException(status_code=409, detail="customer already exists")
+    session.add(Customer(**payload.model_dump(), updated_at=utcnow()))
+    session.commit()
+    return {"id": payload.id}
+
+
 @app.patch("/admin/customers/{customer_id}", dependencies=[Depends(require_admin)])
 def patch_customer(customer_id: str, payload: CustomerPatch, session: Session = Depends(db)) -> dict:
     row = session.get(Customer, customer_id)

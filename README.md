@@ -75,6 +75,8 @@ These avoid the old practice application’s ports 8100 and 55432. Override `NOR
 
 ## Five-minute walkthrough
 
+The strongest demonstration is a **lost reply**: support saves a change but answers with an error, and Northstar proves from the receipt that it must not send it again. Follow [docs/DEMO.md](docs/DEMO.md). The ordinary repair is below.
+
 1. Sign in as the operator, choose **Northstar Demo**, and open the plan mismatch.
 2. Start the investigation. Default deterministic mode reads both fictional systems and proposes Basic â†’ Premium in support. An LLM is not necessary for this reliability proof.
 3. Review evidence, before/after values, revisions and expiry. This is not an executable free-form model suggestion.

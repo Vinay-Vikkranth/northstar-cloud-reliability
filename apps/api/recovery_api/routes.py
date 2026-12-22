@@ -7,7 +7,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from recovery_api.db import get_session
-from recovery_api.demo import apply_scenario, assert_demo_workspace
+from recovery_api.demo import apply_scenario, assert_demo_workspace, create_lost_reply_case
 from recovery_api.jobs import enqueue, release_pending
 from recovery_api.models import (
     Approval,
@@ -41,6 +41,7 @@ from recovery_api.security import (
 )
 from recovery_api.settings import get_settings
 from recovery_api.syncing import ingest_event, reconcile_workspace
+from recovery_api.timeline import recovery_story
 from recovery_core.hashing import canonical_hash
 from recovery_core.proposals import hash_proposal_fields, isoformat_utc
 
@@ -722,6 +723,19 @@ def demo_scenario(payload: ScenarioIn, member: Membership = Depends(require("adm
     return result
 
 
+@router.post("/demo/lost-response")
+def demo_lost_response(member: Membership = Depends(require("operator")), db: Session = Depends(get_session)) -> dict:
+    """An operator may run this because it only adds a new fictional record."""
+    workspace = db.get(Workspace, member.workspace_id)
+    try:
+        incident, link = create_lost_reply_case(db, workspace)
+    except PermissionError:
+        _error(403, "forbidden", "The lost-reply demonstration only runs in the local synthetic northstar-demo workspace")
+    audit(db, actor_id=member.user_id, workspace_id=workspace.id, action="demo_lost_reply_created", resource_type="incident", resource_id=str(incident.id))
+    db.commit()
+    return {"incident_id": str(incident.id), "account_id": link.destination_customer_id}
+
+
 @router.post("/demo/reset")
 def demo_reset(member: Membership = Depends(require("administrator")), db: Session = Depends(get_session)) -> dict:
     workspace = db.get(Workspace, member.workspace_id)
@@ -864,6 +878,7 @@ def _incident_detail(db: Session, incident: Incident) -> dict:
         "verification": None
         if verification is None
         else {"outcome": verification.outcome, "limits": verification.limits, "mismatch": verification.mismatch},
+        "recovery": recovery_story(db, proposal, repair, verification),
         "history": history,
         "history_total": history_total,
     }

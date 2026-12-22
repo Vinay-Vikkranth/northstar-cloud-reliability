@@ -1,11 +1,32 @@
-# Five-minute demo
+# Five-minute demo: the lost reply
 
-The app is labeled Synthetic demo. Numbers below are the scripted simulator values, not a customer result.
+Everything here is fictional and local. The point to land: **an error on screen does not mean the change failed.**
 
-1. Start with `scripts/start.ps1` and open http://127.0.0.1:8100.
-2. Sign in as `northstar.admin` (password in `var/local-credentials.txt`). Open Demo controls and choose Reset demo workspace. That sets Alex Rivera's CRM plan to premium and the support plan to basic. It does not call HubSpot.
-3. Sign out. Sign in as `northstar.operator`. Open the Alex Rivera incident. Choose Investigate and wait until the diagnosis says `missing_update` and the next step is `propose_repair`. The diff is basic to premium. The hash is the exact change.
-4. Sign out. Sign in as `northstar.approver`. Open the same incident, read the diff, and approve. Wait until the page says the repair was accepted, the fresh read verified it, and the incident is resolved. Those three lines are separate.
-5. Lost response, without a second write: the support admin fault `drop_response_after_commit` stores a success receipt and returns 500. Replaying the same idempotency key returns the receipt and does not increase `write_count` again. The automated test `test_support_idempotency_conflict_and_lost_response` is the evidence. The browser demo does not click that fault.
+Start the app with `.\.venv\Scripts\python.exe -B scripts\native.py serve` and open http://127.0.0.1:28601. Passwords are in `var/local-credentials.txt`; read them privately.
 
-`northstar.combined` can do both steps. Say that this is a labeled compromise, then show the split users above. `harbor.operator` cannot reset the demo.
+| Time | Do | Say |
+|---|---|---|
+| 0:00 | Sign in as `northstar.operator`. Open **Demo controls** and choose **Create a lost-reply case**. | The customer paid for Premium. Support still says Basic. The CRM owns the plan. |
+| 0:45 | Choose **Investigate**. | It reads both systems and proposes one exact change. I can see it, but my role cannot approve it. |
+| 1:45 | Sign out. Sign in as `northstar.approver`, open the same customer, write a reason and approve. | The approval covers this account, field, value and these revisions. If any of them moves, the repair stops. |
+| 2:30 | Read **What happened**. Pause on the red step. | Support returned HTTP 500. Would you send it again? You cannot tell from the error whether it was saved. |
+| 3:15 | Point to **Receipt found**, then **0 → 1** writes and revision **2 → 3**. | The worker asked support for the receipt of that exact operation. It was already saved, so nothing was sent again. |
+| 4:00 | Reload the page, then copy the trace ID and search for it in `var/logs/native/*/recovery.log`. | The story comes from saved records, and one ID follows the request through the API, worker, CRM and support. |
+
+## What it does and does not prove
+
+- The simulator saves the change, then answers HTTP 500. That is an error after a commit, **not** a network timeout. The worker handles both through the receipt, and the timeline words them differently.
+- “Exactly once” is claimed only when the receipt, write counter and revision all agree. Otherwise the page says the cause is uncertain.
+- A real destination needs revision checks and receipts, or an equivalent, for this to work. Without them, a person has to compare the systems.
+- The case adds one fictional customer and arms one lost reply for that account. It resets nothing. It is refused in production mode and outside the synthetic `northstar-demo` workspace. Restarting the support service before approval forgets the armed reply, and the repair then succeeds normally.
+
+## Other cases
+
+| Case | Result | Automated proof |
+|---|---|---|
+| Rejected, expired, or the CRM changed after approval | No write, and the timeline says why | `test_a_stale_or_refused_approval_writes_nothing_and_says_why` |
+| Someone else writes before verification | Escalated as uncertain | `test_another_write_before_verification_is_reported_as_uncertain` |
+| Worker stops after the write is saved | A new worker recovers with one write | `test_crash_after_destination_commit_replays_the_receipt` |
+| CRM plan with no approved mapping | No proposal | `test_second_run_with_an_unmapped_plan_shows_the_raw_value_and_no_repair` |
+
+`northstar.combined` can do both steps. It is a labeled local compromise, so prefer the separate users.
