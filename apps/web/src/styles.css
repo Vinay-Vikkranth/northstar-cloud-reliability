@@ -57,12 +57,18 @@ input, select, textarea { background: white; border: 1px solid var(--line); bord
 .diff { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .diff div { padding: 12px; border-radius: 10px; background: #f7f3ea; }
 .state { font-weight: 700; }
+.incident-title { margin-top: 16px; }
+.next-step { border-left: 4px solid var(--teal); }
+.plan { font-size: 1.25rem; font-weight: 600; margin: 6px 0; overflow-wrap: anywhere; }
+h3 { margin: 18px 0 6px; font-size: 1.05rem; }
+.ops-table { overflow-x: auto; }
 .stack { display: flex; flex-direction: column; gap: 14px; }
 .counts { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
 .counts span { background: white; border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; }
 
 @media (max-width: 800px) {
-  .shell { grid-template-columns: 1fr; }
+  .shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .main { min-width: 0; }
   .nav { flex-direction: row; overflow-x: auto; padding: 12px; }
   .brand { margin: 0 8px 0 0; font-size: 1.1rem; align-self: center; }
   .main { padding: 16px; }
