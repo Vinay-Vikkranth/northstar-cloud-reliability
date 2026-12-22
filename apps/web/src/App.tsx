@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { ageLabel, api, can, login, restoreSession, type Session } from "./api";
+import { IncidentView } from "./IncidentView";
 
 type Meta = {
   banner: string;
@@ -17,32 +18,6 @@ type Incident = {
   account: string;
   owner: string;
   age_seconds: number;
-  description?: string;
-  problem?: string;
-  diagnosis?: {
-    cause: string;
-    next_action: string;
-    certainty: string;
-    certainty_note: string;
-    limitations: string;
-    observations: string[];
-    competing_explanations: { cause: string; reason: string }[];
-  } | null;
-  proposal?: {
-    id: string;
-    account: string;
-    field: string;
-    before: string;
-    after: string;
-    proposal_hash: string;
-    expires_at: string;
-    source_preconditions: Record<string, string | number>;
-    destination_preconditions: Record<string, string | number>;
-    approvals: { decision: string; reason: string }[];
-  } | null;
-  repair_state?: string | null;
-  verification?: { outcome: string; limits: string; mismatch: boolean } | null;
-  investigation?: { state: string; mode: string; provider: string; model: string | null } | null;
 };
 
 const NAV = [
@@ -110,7 +85,7 @@ export function App() {
         <WorkspaceBar session={session} onSession={setSession} />
         {error && <p className="error" role="alert">{error}</p>}
         {view.name === "queue" && <Queue session={session} onError={setError} />}
-        {view.name === "incident" && view.id && <IncidentView session={session} id={view.id} roles={workspace.roles} onError={setError} />}
+        {view.name === "incident" && view.id && <IncidentView key={`${session.workspaceId}/${view.id}`} session={session} id={view.id} roles={workspace.roles} onError={setError} onBack={() => go("queue")} />}
         {view.name === "activity" && <Activity session={session} onError={setError} />}
         {view.name === "operations" && <Operations session={session} onError={setError} />}
         {view.name === "connectors" && <Connectors session={session} roles={workspace.roles} onError={setError} />}
@@ -256,109 +231,6 @@ function Queue({ session, onError }: { session: Session; onError: (value: string
   );
 }
 
-function IncidentView({ session, id, roles, onError }: { session: Session; id: string; roles: string[]; onError: (value: string) => void }) {
-  const [item, setItem] = useState<Incident | null>(null);
-  const [reason, setReason] = useState("Reviewed the CRM revision and the support account.");
-  const [busy, setBusy] = useState("");
-  async function load() {
-    try {
-      setItem(await api(`/api/v1/incidents/${id}`, session));
-      onError("");
-    } catch (err) {
-      onError(err instanceof Error ? err.message : "Incident not available");
-    }
-  }
-  useEffect(() => {
-    load();
-    const timer = window.setInterval(load, 2000);
-    return () => window.clearInterval(timer);
-  }, [id, session.workspaceId]);
-  async function act(path: string, body?: unknown) {
-    setBusy(path);
-    try {
-      await api(path, session, { method: "POST", body: body ? JSON.stringify(body) : "{}" });
-      await load();
-    } catch (err) {
-      onError(err instanceof Error ? err.message : "Action failed");
-    } finally {
-      setBusy("");
-    }
-  }
-  if (!item) return <p>Loading incident…</p>;
-  const proposal = item.proposal;
-  const accepted = item.repair_state === "SUCCEEDED" || item.repair_state === "RECONCILING" || item.repair_state === "VERIFIED";
-  const verified = item.verification?.outcome === "verified";
-  return (
-    <article className="stack">
-      <div>
-        <button className="secondary" onClick={() => go("queue")}>Back to queue</button>
-        <h1>{item.account}</h1>
-        <p>{verified && proposal ? `The support plan was changed from ${proposal.before} to ${proposal.after} after approval. A fresh read confirmed the result. The evidence below preserves the original investigation.` : item.problem || item.description}</p>
-        <p className="muted">{item.state} · {item.severity} · owner {item.owner} · age {ageLabel(item.age_seconds)}</p>
-      </div>
-      <section className="card">
-        <h2>What the two systems showed</h2>
-        {verified && <p className="muted">Before-repair snapshot. See Verification below for the confirmed result.</p>}
-        {proposal ? (
-          <div className="diff">
-            <div><strong>CRM at investigation</strong><p>Plan {String(proposal.source_preconditions.plan)}</p><p>{proposal.source_preconditions.revision == null ? "This source uses its timestamp and record fingerprint for freshness checks." : `Revision ${proposal.source_preconditions.revision}`}</p></div>
-            <div><strong>Support at investigation</strong><p>Plan {proposal.before}</p><p>Revision {String(proposal.destination_preconditions.revision)}</p></div>
-          </div>
-        ) : <p>Investigation has not captured both records yet.</p>}
-      </section>
-      <section className="card">
-        <h2>{verified ? "Original diagnosis" : "Diagnosis"}</h2>
-        {item.investigation && <p className="muted">Mode {item.investigation.mode}. Provider {item.investigation.provider}. Investigation checkpoint: {item.investigation.state}{verified ? " (historical; the repair is now verified)" : ""}.</p>}
-        {item.diagnosis ? (
-          <>
-            <p>Cause: <strong>{item.diagnosis.cause}</strong>. Next step: <strong>{item.diagnosis.next_action}</strong>.</p>
-            <p className="muted">{item.diagnosis.certainty}. {item.diagnosis.certainty_note}</p>
-            <ul>{item.diagnosis.observations.map((line) => <li key={line}>{line}</li>)}</ul>
-            {item.diagnosis.limitations.length > 0 && <p>Unknown or limited: {item.diagnosis.limitations}</p>}
-          </>
-        ) : <p>No diagnosis yet.</p>}
-        <div className="row">
-          {can(roles, "operator") && <button className="primary" disabled={Boolean(busy)} onClick={() => act(`/api/v1/incidents/${id}/investigate`)}>Investigate</button>}
-          {can(roles, "operator") && <button className="secondary" disabled={Boolean(busy)} onClick={() => act(`/api/v1/incidents/${id}/cancel`)}>Cancel</button>}
-          {can(roles, "operator") && <button className="secondary" disabled={Boolean(busy)} onClick={() => act(`/api/v1/incidents/${id}/reopen`)}>Reopen</button>}
-        </div>
-      </section>
-      <section className="card">
-        <h2>Approval</h2>
-        {proposal ? (
-          <>
-            <p>Account {proposal.account}. Field {proposal.field}. {proposal.approvals.length > 0 ? "Original approval deadline" : "Expires"}: {new Date(proposal.expires_at).toLocaleString()}.</p>
-            <div className="diff">
-              <div><strong>Before</strong><p>{proposal.before}</p></div>
-              <div><strong>{verified ? "Verified after repair" : "After, if approved"}</strong><p>{proposal.after}</p></div>
-            </div>
-            <p className="muted">Approval is tied to this exact account and change. Changing the proposal requires a new review.</p>
-            {proposal.approvals.map((approval, index) => <p key={index}>{approval.decision}: {approval.reason}</p>)}
-            {can(roles, "approver") && proposal.approvals.length === 0 && !item.repair_state && (
-              <form onSubmit={(event) => { event.preventDefault(); act(`/api/v1/proposals/${proposal.id}/approve`, { proposal_hash: proposal.proposal_hash, reason }); }}>
-                <label className="field">Reason<textarea aria-label="Approval reason" value={reason} onChange={(event) => setReason(event.target.value)} required /></label>
-                <div className="row">
-                  <button className="primary" type="submit" disabled={Boolean(busy)}>Approve repair</button>
-                  <button className="danger" type="button" disabled={Boolean(busy)} onClick={() => act(`/api/v1/proposals/${proposal.id}/reject`, { proposal_hash: proposal.proposal_hash, reason })}>Reject</button>
-                </div>
-              </form>
-            )}
-            {!can(roles, "approver") && <p>Your role can inspect this diff. Approval stays with an approver.</p>}
-          </>
-        ) : <p>There is no repair proposal. A missing diagnosis, a healthy record, or an unsafe case does not invent one.</p>}
-      </section>
-      <section className="card">
-        <h2>Verification</h2>
-        <p>Repair accepted: {accepted ? "yes, the destination accepted the idempotent write" : "not yet"}.</p>
-        <p>Repair verified: {verified ? "yes, a fresh read matched the approved plan" : item.verification ? `no (${item.verification.outcome})` : "not yet"}.</p>
-        <p>Incident resolved: {item.state === "RESOLVED" ? "yes" : "no"}.</p>
-        {item.verification && <p>{item.verification.limits}</p>}
-        {item.repair_state && <p className="muted">Repair state {item.repair_state}.</p>}
-      </section>
-    </article>
-  );
-}
-
 function Activity({ session, onError }: { session: Session; onError: (value: string) => void }) {
   const [items, setItems] = useState<{ action: string; resource_type: string; at: string }[]>([]);
   useEffect(() => {
@@ -491,9 +363,10 @@ function Guide() {
         <li>Choose Investigate. The worker reads the CRM and the support service over HTTP.</li>
         <li>Check the evidence: CRM says Premium, support says Basic. Review the proposed Basic → Premium correction. No repair has happened yet.</li>
         <li>Sign out, sign in as northstar.approver, select the same workspace and incident, add a reason, then approve or reject.</li>
-        <li>Wait until verification says a fresh read matched. Resolved means that check passed.</li>
+        <li>Wait until Verified result says a fresh read matched. Resolved means that check passed.</li>
+        <li>Optional: sign in as the operator again, choose Reopen, then Investigate again. The plans now match, so nothing is proposed, and your repair moves to Earlier investigations.</li>
       </ol>
-      <p>The original Before evidence stays visible after repair so you can explain what changed. Repeating this walkthrough needs a fresh practice account; do not reset the shared demo to repeat it.</p>
+      <p>The investigation snapshot stays visible after repair so you can explain what changed. Repeating this walkthrough needs a fresh practice account; do not reset the shared demo to repeat it.</p>
       <h2>Test the cases where it should not write</h2>
       <ul>
         <li><strong>Jordan Healthy:</strong> both plans already match. Investigation should produce no repair proposal.</li>

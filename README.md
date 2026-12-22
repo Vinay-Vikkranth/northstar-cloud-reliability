@@ -96,9 +96,21 @@ Tests prepare this project's PostgreSQL cluster and use separate test databases/
 - Lose a lease before repair entry and after intent commit but before destination dispatch.
 - Persist an incoming trace ID through a queued job and a completed worker log.
 - Enforce workspace scope, payload-free observations and administrator-only audited replay.
+- Keep the current investigation separate from earlier ones: a second run never shows the first run's proposal, repair or verification.
 - Retain inherited crash tests after intent, destination commit, SUCCEEDED and RECONCILING; verify no second side effect.
 
 See [validation](docs/VALIDATION_2026-11-08.md) and `evidence/validation.json` for actual commands/results and unexecuted paths. Inherited FastAPI startup and LangGraph serializer deprecation warnings are recorded rather than hidden.
+
+### Browser tests
+
+With a **disposable** copy already serving, from `apps/web`:
+
+```powershell
+$env:NORTHSTAR_E2E_ALLOW_RESET = "1"
+npm.cmd run test:e2e
+```
+
+This repairs a mismatch, reopens the case, investigates again and checks that the first repair appears only under **Earlier investigations**. It resets the shared simulator records, so without that variable the test is skipped. `NORTHSTAR_E2E_BASE_URL` selects another address (default `http://127.0.0.1:28601`) and `NORTHSTAR_E2E_CREDENTIALS` another credentials file. CI does not run these.
 
 ## Reproduce measured timings
 
