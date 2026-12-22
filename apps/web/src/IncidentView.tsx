@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ageLabel, api, can, type Session } from "./api";
+import { RecoveryStory, type Story } from "./RecoveryStory";
 
 type ObservedRecord = {
   status: string | null;
@@ -55,6 +56,7 @@ type IncidentDetail = {
   } | null;
   repair_state: string | null;
   verification: { outcome: string; limits: string; mismatch: boolean } | null;
+  recovery: Story | null;
   history: PastRun[];
   history_total: number;
 };
@@ -277,6 +279,8 @@ export function IncidentView({ session, id, roles, onError, onBack }: {
           </div>
         )}
       </section>
+
+      {item.recovery && item.recovery.events.length > 1 && <RecoveryStory story={item.recovery} />}
 
       {investigation && (
         <section className="card" aria-labelledby="snapshot-heading">

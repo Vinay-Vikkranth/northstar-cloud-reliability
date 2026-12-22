@@ -65,6 +65,11 @@ from recovery_api.telemetry import install_service_observability
 install_service_observability(app, "northstar-support-simulator")
 
 
+# Accounts whose next saved write is answered with an error. Held in memory, so a
+# restart forgets it and the next write simply succeeds.
+LOSE_NEXT_REPLY: set[str] = set()
+
+
 def utcnow() -> datetime:
     return datetime.now(timezone.utc)
 
@@ -108,6 +113,10 @@ class AccountIn(BaseModel):
     plan: str
     revision: int = 1
     source_revision_applied: int | None = None
+
+
+class NewAccountIn(AccountIn):
+    lose_next_reply: bool = False
 
 
 class ResetIn(BaseModel):
@@ -154,6 +163,7 @@ def ready() -> dict:
 
 @app.post("/admin/reset", dependencies=[Depends(require_admin)])
 def reset(payload: ResetIn, session: Session = Depends(get_session)) -> dict:
+    LOSE_NEXT_REPLY.clear()
     session.query(Receipt).delete()
     session.query(Account).delete()
     now = utcnow()
@@ -179,6 +189,20 @@ def reset(payload: ResetIn, session: Session = Depends(get_session)) -> dict:
     faults.retry_after_seconds = 1
     session.commit()
     return {"accounts": len(payload.accounts)}
+
+
+@app.post("/admin/accounts", dependencies=[Depends(require_admin)])
+def add_account(payload: NewAccountIn, session: Session = Depends(get_session)) -> dict:
+    """Add one record without resetting the others."""
+    if payload.plan not in PLAN_VALUES:
+        raise HTTPException(status_code=422, detail="plan must be basic, premium, or enterprise")
+    if session.get(Account, payload.id) is not None:
+        raise HTTPException(status_code=409, detail="account already exists")
+    session.add(Account(**payload.model_dump(exclude={"lose_next_reply"}), write_count=0, updated_at=utcnow()))
+    session.commit()
+    if payload.lose_next_reply:
+        LOSE_NEXT_REPLY.add(payload.id)
+    return {"id": payload.id}
 
 
 @app.patch("/admin/faults", dependencies=[Depends(require_admin)])
@@ -320,7 +344,9 @@ def patch_account(
         if stored.payload_hash != payload_hash:
             return JSONResponse(status_code=409, content={"error": "idempotency_conflict"})
         return JSONResponse(status_code=stored.status_code, content=stored.response_body)
-    if faults.drop_response_after_commit:
+    lose_reply = account_id in LOSE_NEXT_REPLY
+    LOSE_NEXT_REPLY.discard(account_id)
+    if faults.drop_response_after_commit or lose_reply:
         # The success receipt is already committed. The caller sees an unfinished write
         # and must recover from the receipt instead of sending a different payload.
         return JSONResponse(status_code=500, content={"error": "response_lost_after_commit"})

@@ -100,6 +100,7 @@ def _verify(db: Session, intent: RepairIntent, proposal: Proposal, incident: Inc
         incident.updated_at = utcnow()
         intent.updated_at = utcnow()
         intent.reconciliation = {
+            **(intent.reconciliation or {}),
             "source_status": source.get("status"),
             "destination_plan": dest.get("plan"),
             "write_count": dest.get("write_count"),
@@ -158,6 +159,7 @@ def _verify(db: Session, intent: RepairIntent, proposal: Proposal, incident: Inc
     incident.updated_at = utcnow()
     intent.updated_at = utcnow()
     intent.reconciliation = {
+        **(intent.reconciliation or {}),
         "source_status": source.get("status"),
         "destination_plan": dest.get("plan"),
         "destination_revision": dest.get("revision"),
@@ -213,7 +215,8 @@ def _continue_committed(db: Session, intent: RepairIntent, proposal: Proposal, i
     _verify(db, intent, proposal, incident, link, (intent.reconciliation or {}).get("pre_write_count"))
 
 
-def _schedule_retry(db: Session, intent: RepairIntent, incident: Incident, response_class: str, body: dict, retry_after: str | None) -> None:
+def _schedule_retry(db: Session, intent: RepairIntent, incident: Incident, response_class: str, retry_after: str | None) -> None:
+    """Queue another try. The caller has already recorded the failed attempt."""
     from recovery_api.jobs import enqueue
     from recovery_core.backoff import retry_delay_seconds
 
@@ -221,7 +224,6 @@ def _schedule_retry(db: Session, intent: RepairIntent, incident: Incident, respo
     intent.dispatch_attempts = int(intent.dispatch_attempts or 0) + 1
     if intent.retry_deadline is None:
         intent.retry_deadline = utcnow() + timedelta(minutes=15)
-    _attempt(db, intent, response_class, body)
     if intent.dispatch_attempts >= settings.cir_repair_max_attempts or utcnow() >= intent.retry_deadline:
         _fail(db, intent, incident, "ESCALATED", "ESCALATED", f"{response_class} retry budget exhausted")
         return
@@ -394,9 +396,16 @@ def execute_intent(db: Session, intent_id, owner: str, lease_guard=None) -> None
         _fail(db, intent, incident, "FAILED", "ESCALATED", "destination conditional-write conflict")
         return
     if status == 429:
-        _schedule_retry(db, intent, incident, "rate_limited", body, str(body.get("retry_after") or "") or None)
+        _attempt(db, intent, "rate_limited", {"http_status": status, **body})
+        _schedule_retry(db, intent, incident, "rate_limited", str(body.get("retry_after") or "") or None)
         return
     if status >= 500:
+        # The destination may have saved the change before it failed. Record that
+        # doubt before looking for the receipt, so a crash here keeps it too.
+        intent.state = "OUTCOME_UNKNOWN"
+        intent.updated_at = utcnow()
+        _attempt(db, intent, "unavailable", {"http_status": status, **body})
+        db.commit()
         recovered = _lookup_receipt(intent)
         if recovered and recovered.get("status_code") == 200 and recovered.get("payload_hash") == intent.payload_hash:
             _attempt(db, intent, "replayed_receipt", recovered.get("response") or {}, receipt_id=intent.idempotency_key)
@@ -405,7 +414,7 @@ def execute_intent(db: Session, intent_id, owner: str, lease_guard=None) -> None
             maybe_crash("after_succeeded")
             _verify(db, intent, proposal, incident, link, dest.get("write_count"))
             return
-        _schedule_retry(db, intent, incident, "unavailable", body, None)
+        _schedule_retry(db, intent, incident, "unavailable", None)
         return
     _attempt(db, intent, "error", body)
     _fail(db, intent, incident, "FAILED", "ESCALATED", f"destination returned {status}")

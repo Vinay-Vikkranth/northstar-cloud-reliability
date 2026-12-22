@@ -314,10 +314,28 @@ const SCENARIOS = ["missing_update", "healthy", "mapping_mismatch", "credentials
 
 function Demo({ session, roles, onError }: { session: Session; roles: string[]; onError: (value: string) => void }) {
   const [message, setMessage] = useState("");
-  if (!can(roles, "administrator")) return <p className="card">Demo controls are limited to an administrator of the synthetic northstar-demo workspace.</p>;
+  const [creating, setCreating] = useState(false);
+  if (!can(roles, "operator")) return <p className="card">Demo controls need an operator or administrator of the synthetic northstar-demo workspace.</p>;
   return (
     <section className="stack">
       <h1>Synthetic demo controls</h1>
+      <article className="card">
+        <h2>Lost reply</h2>
+        <p>Support saves a change, but its reply is an error. Would you send the change again? This adds one new fictional customer. It resets nothing and affects no other account.</p>
+        <button className="primary" disabled={creating} onClick={async () => {
+          setCreating(true);
+          try {
+            const created = await api<{ incident_id: string }>("/api/v1/demo/lost-response", session, { method: "POST" });
+            onError("");
+            go(`incidents/${created.incident_id}`);
+          } catch (err) {
+            onError(err instanceof Error ? err.message : "Could not create the case");
+            setCreating(false);
+          }
+        }}>Create a lost-reply case</button>
+      </article>
+      {can(roles, "administrator") && <>
+      <h2>Shared scenarios</h2>
       <p className="banner">These controls reset shared local simulator data, including accounts used by practice workspaces. Existing incident history can then refer to deleted accounts. Use the Beginner guide for practice instead. HubSpot is not changed.</p>
       <div className="row">
         {SCENARIOS.map((scenario) => (
@@ -339,6 +357,7 @@ function Demo({ session, roles, onError }: { session: Session; roles: string[]; 
         }}>Reset demo workspace</button>
       </div>
       {message && <p className="ok">{message}</p>}
+      </>}
     </section>
   );
 }
